@@ -402,3 +402,148 @@ h1 {
 .group li.active {
   background: var(--accent-soft);
 }
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.toolbar > label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.toolbar select,
+.toolbar input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+
+.toolbar > p {
+  flex-basis: 100%;
+}
+
+.actions,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.actions button,
+.options button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  cursor: pointer;
+}
+
+.actions button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+  font-weight: 650;
+}
+
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.options button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.options button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tint {
+  fill-opacity: 0.7;
+}
+
+.outline {
+  fill: transparent;
+  stroke: white;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.outline.hover {
+  stroke-width: 3px;
+}
+
+.outline.picked {
+  stroke: #1d4ed8;
+  stroke-width: 3px;
+  stroke-dasharray: 6 3;
+}
+
+.check,
+.group label.surface {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.group label.surface {
+  flex-wrap: wrap;
+  font-weight: 450;
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.swatch {
+  flex: none;
+  border: 1px solid rgb(0 0 0 / 0.2);
+}
+
+.materials {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1rem;
+}
+
+.materials .options {
+  margin-top: 0.5rem;
+}
+
+.thumb:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stage.fit {
+  margin-inline: auto;
+}
+
+div.actions {
+  align-items: center;
+}

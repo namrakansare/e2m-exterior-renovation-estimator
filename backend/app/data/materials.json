@@ -1,0 +1,303 @@
+{
+  "materials": [
+    {
+      "id": "exterior-emulsion",
+      "name": "Exterior emulsion paint",
+      "category": "paint",
+      "description": "Smooth weather-resistant paint for plastered surfaces.",
+      "durability": "4 to 6 years",
+      "maintenance": "Wash occasionally; repaint when it fades.",
+      "surfaces": [
+        "wall",
+        "pillar",
+        "parapet",
+        "balcony",
+        "roof_edge",
+        "window"
+      ],
+      "options": [
+        {
+          "id": "warm-white",
+          "name": "Warm white",
+          "color": "#f1ead9"
+        },
+        {
+          "id": "sand",
+          "name": "Sand",
+          "color": "#d8bf94"
+        },
+        {
+          "id": "terracotta",
+          "name": "Terracotta",
+          "color": "#b5613f"
+        },
+        {
+          "id": "sage",
+          "name": "Sage green",
+          "color": "#93a58a"
+        },
+        {
+          "id": "slate-blue",
+          "name": "Slate blue",
+          "color": "#5f7488"
+        },
+        {
+          "id": "charcoal",
+          "name": "Charcoal",
+          "color": "#45464a"
+        }
+      ]
+    },
+    {
+      "id": "enamel-paint",
+      "name": "Enamel paint",
+      "category": "paint",
+      "description": "Hard glossy finish for doors, gates, frames and metalwork.",
+      "durability": "3 to 5 years",
+      "maintenance": "Wipe clean; touch up chips to prevent rust.",
+      "surfaces": [
+        "door",
+        "window",
+        "gate",
+        "railing"
+      ],
+      "options": [
+        {
+          "id": "white",
+          "name": "White",
+          "color": "#f4f4f0"
+        },
+        {
+          "id": "walnut",
+          "name": "Walnut brown",
+          "color": "#5a3825"
+        },
+        {
+          "id": "bottle-green",
+          "name": "Bottle green",
+          "color": "#1f4d3a"
+        },
+        {
+          "id": "black",
+          "name": "Black",
+          "color": "#1f1f21"
+        }
+      ]
+    },
+    {
+      "id": "sand-texture",
+      "name": "Sand texture finish",
+      "category": "texture",
+      "description": "Thick textured coating that hides small plaster flaws.",
+      "durability": "7 to 10 years",
+      "maintenance": "Brush off dust; harder to clean than smooth paint.",
+      "surfaces": [
+        "wall",
+        "pillar",
+        "parapet",
+        "balcony"
+      ],
+      "options": [
+        {
+          "id": "ivory",
+          "name": "Ivory",
+          "color": "#e9dfc6"
+        },
+        {
+          "id": "clay",
+          "name": "Clay",
+          "color": "#bd8a66"
+        },
+        {
+          "id": "stone-grey",
+          "name": "Stone grey",
+          "color": "#9b978e"
+        }
+      ]
+    },
+    {
+      "id": "stone-cladding",
+      "name": "Natural stone cladding",
+      "category": "stone",
+      "description": "Stone strips fixed to the wall for a heavy, natural look.",
+      "durability": "20 years or more",
+      "maintenance": "Seal every few years; check for loose pieces.",
+      "surfaces": [
+        "wall",
+        "pillar",
+        "parapet",
+        "gate"
+      ],
+      "options": [
+        {
+          "id": "sandstone",
+          "name": "Sandstone",
+          "color": "#c19a6b"
+        },
+        {
+          "id": "grey-granite",
+          "name": "Grey granite",
+          "color": "#77787a"
+        },
+        {
+          "id": "black-slate",
+          "name": "Black slate",
+          "color": "#38393d"
+        }
+      ]
+    },
+    {
+      "id": "elevation-tile",
+      "name": "Elevation tiles",
+      "category": "tile",
+      "description": "Exterior-grade ceramic or vitrified tiles.",
+      "durability": "15 to 20 years",
+      "maintenance": "Easy to wash; regrout when joints open.",
+      "surfaces": [
+        "wall",
+        "pillar",
+        "parapet",
+        "balcony",
+        "gate",
+        "roof_edge"
+      ],
+      "options": [
+        {
+          "id": "brick-red",
+          "name": "Brick red",
+          "color": "#9d4b36"
+        },
+        {
+          "id": "beige",
+          "name": "Beige",
+          "color": "#d3bd98"
+        },
+        {
+          "id": "graphite",
+          "name": "Graphite",
+          "color": "#56585c"
+        }
+      ]
+    },
+    {
+      "id": "hpl-panel",
+      "name": "HPL facade panel",
+      "category": "panel",
+      "description": "High-pressure laminate boards on a supporting frame.",
+      "durability": "10 to 15 years",
+      "maintenance": "Wipe clean; inspect fixings and joints.",
+      "surfaces": [
+        "wall",
+        "balcony",
+        "parapet",
+        "door",
+        "gate",
+        "roof_edge"
+      ],
+      "options": [
+        {
+          "id": "teak",
+          "name": "Teak wood",
+          "color": "#8a5a32"
+        },
+        {
+          "id": "oak",
+          "name": "Light oak",
+          "color": "#bf9461"
+        },
+        {
+          "id": "anthracite",
+          "name": "Anthracite",
+          "color": "#3b3f44"
+        }
+      ]
+    },
+    {
+      "id": "glass-railing",
+      "name": "Glass railing",
+      "category": "glass_railing",
+      "description": "Toughened glass panels with metal posts or a base channel.",
+      "durability": "15 years or more",
+      "maintenance": "Clean often; marks and water spots show.",
+      "surfaces": [
+        "railing",
+        "balcony"
+      ],
+      "options": [
+        {
+          "id": "clear",
+          "name": "Clear",
+          "color": "#bfe0e6"
+        },
+        {
+          "id": "tinted",
+          "name": "Grey tint",
+          "color": "#7f9096"
+        },
+        {
+          "id": "bronze",
+          "name": "Bronze tint",
+          "color": "#a88a68"
+        }
+      ]
+    },
+    {
+      "id": "metal-railing",
+      "name": "Metal railing",
+      "category": "metal_railing",
+      "description": "Stainless steel or coated mild steel railing.",
+      "durability": "10 to 20 years",
+      "maintenance": "Wipe stainless steel; repaint mild steel if it rusts.",
+      "surfaces": [
+        "railing",
+        "balcony"
+      ],
+      "options": [
+        {
+          "id": "steel",
+          "name": "Brushed steel",
+          "color": "#b4b8bd"
+        },
+        {
+          "id": "black",
+          "name": "Matte black",
+          "color": "#2a2b2e"
+        },
+        {
+          "id": "bronze",
+          "name": "Antique bronze",
+          "color": "#6e5335"
+        }
+      ]
+    },
+    {
+      "id": "metal-gate",
+      "name": "Coated steel finish",
+      "category": "metal",
+      "description": "Powder-coated finish for steel gates and doors.",
+      "durability": "8 to 12 years",
+      "maintenance": "Wash occasionally; touch up scratches.",
+      "surfaces": [
+        "gate",
+        "door"
+      ],
+      "options": [
+        {
+          "id": "black",
+          "name": "Matte black",
+          "color": "#2a2b2e"
+        },
+        {
+          "id": "grey",
+          "name": "Window grey",
+          "color": "#6f7579"
+        },
+        {
+          "id": "copper",
+          "name": "Copper brown",
+          "color": "#7a4a33"
+        }
+      ]
+    }
+  ]
+}

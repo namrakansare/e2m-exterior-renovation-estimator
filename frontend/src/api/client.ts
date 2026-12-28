@@ -45,6 +45,29 @@ export type Photo = {
   created_at: string;
 };
 
+export type Material = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  durability: string;
+  maintenance: string;
+  surfaces: ComponentType[];
+  options: { id: string; name: string; color: string }[];
+};
+
+/** Keyed by component id. */
+export type Selections = Record<string, { material_id: string; option_id: string }>;
+
+export type DesignInput = { name: string; selections: Selections };
+
+export type Design = DesignInput & {
+  id: string;
+  image_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export class ApiError extends Error {
   status: number;
 
@@ -103,6 +126,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, message);
   }
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
 }
 
@@ -137,4 +163,24 @@ export function retryAnalysis(imageId: string): Promise<Photo> {
 
 export function imageFileUrl(imageId: string): string {
   return `/api/images/${imageId}/file`;
+}
+
+export function listMaterials(): Promise<{ materials: Material[] }> {
+  return request<{ materials: Material[] }>("/api/materials");
+}
+
+export function listDesigns(imageId: string): Promise<Design[]> {
+  return request<Design[]>(`/api/images/${imageId}/designs`);
+}
+
+export function createDesign(imageId: string, input: DesignInput): Promise<Design> {
+  return request<Design>(`/api/images/${imageId}/designs`, { method: "POST", body: JSON.stringify(input) });
+}
+
+export function updateDesign(designId: string, input: DesignInput): Promise<Design> {
+  return request<Design>(`/api/designs/${designId}`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function deleteDesign(designId: string): Promise<void> {
+  return request<void>(`/api/designs/${designId}`, { method: "DELETE" });
 }

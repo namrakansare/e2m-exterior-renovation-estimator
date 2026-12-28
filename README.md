@@ -1,6 +1,6 @@
 # Exterior Renovation System
 
-Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload and component detection work. Material visualization, quantity estimates, and cost reports are not implemented yet.
+Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection and material selection work. Realistic visualization, quantity estimates, and cost reports are not implemented yet.
 
 ## Requirements
 
@@ -22,6 +22,12 @@ Photos are analyzed with the Gemini API.
 **Privacy:** on the free tier, Google uses submitted data to improve its products. Use your own or sample photos only, and switch to a paid key before real users upload.
 
 Uploads must be JPEG, PNG or WebP, at most 10 MB, at least 640×480 and at most 8000 px per side. The stored copy is rotated upright, limited to 2048 px and stripped of metadata such as GPS location. There is no login yet, so anyone who can reach the app can view the photos.
+
+## Materials and designs
+
+The catalog is `backend/app/data/materials.json`: each material lists the surface types it suits and its color choices. Restart the API after editing it. Durability and maintenance notes are general indications, not supplier data. Prices and coverage rates are not in the catalog yet.
+
+In the Materials step, select detected surfaces, apply a material and color, and save the result as a named design. A photo can have several designs. The colored overlay is a preview only. A photo with saved designs cannot be re-analyzed until they are deleted, because a new analysis renumbers the surfaces.
 
 Run the backend tests with:
 
@@ -52,7 +58,7 @@ Check the migration revision:
 docker compose exec api alembic current
 ```
 
-Expected output includes `0003_images (head)`.
+Expected output includes `0004_designs (head)`.
 
 ## Production-style run
 

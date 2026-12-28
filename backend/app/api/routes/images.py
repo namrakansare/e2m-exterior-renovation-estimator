@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db, get_session_factory
+from app.models.design import Design
 from app.models.image import Image
 from app.models.project import Project
 from app.schemas.image import ImageRead
@@ -112,6 +113,9 @@ def retry_analysis(image_id: UUID, background: BackgroundTasks, db: Session = De
     image = get_image_or_404(image_id, db)
     if image.status in ("pending", "processing"):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This photo is already being analyzed")
+    if db.scalar(select(Design.id).where(Design.image_id == image_id).limit(1)):
+        # A new analysis renumbers the surfaces, which would break the saved selections.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Delete this photo's saved designs first")
     image.status, image.error = "pending", None
     db.commit()
     background.add_task(run_analysis, image.id)

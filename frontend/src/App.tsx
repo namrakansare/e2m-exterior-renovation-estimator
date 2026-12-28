@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ApiError, Project, createProject, getReady, listProjects } from "./api/client";
+import { MaterialsStep } from "./components/MaterialsStep";
 import { PhotosStep } from "./components/PhotosStep";
 
 const STEPS = [
@@ -233,6 +234,8 @@ export function App() {
               <p className="lede">{activeStep.hint}</p>
               {step === "photos" && selected ? (
                 <PhotosStep key={selected.id} projectId={selected.id} />
+              ) : step === "materials" && selected ? (
+                <MaterialsStep key={selected.id} projectId={selected.id} />
               ) : (
                 <section className="panel">
                   <p>This step is not built yet. The selected project stays available while you move between steps.</p>
