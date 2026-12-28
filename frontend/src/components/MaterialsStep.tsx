@@ -15,6 +15,7 @@ import {
   listMaterials,
   updateDesign,
 } from "../api/client";
+import { RedesignPanel } from "./RedesignPanel";
 import { TYPES, area } from "./surfaces";
 
 type Draft = { id: string | null; name: string; selections: Selections; dirty: boolean };
@@ -349,7 +350,7 @@ function DesignEditor({ projectId, photo, photos, materials, onPhoto }: EditorPr
           <input type="checkbox" checked={preview} onChange={(event) => setPreview(event.target.checked)} />
           Show material colors
         </label>
-        <p className="project-meta">A flat color preview of your choices, not a realistic rendering.</p>
+        <p className="project-meta">Quick color guide while choosing. Save the design to see the materials drawn on the photo below.</p>
       </section>
 
       <section className="panel">
@@ -448,6 +449,12 @@ function DesignEditor({ projectId, photo, photos, materials, onPhoto }: EditorPr
           </>
         )}
       </section>
+
+      <RedesignPanel
+        photo={photo}
+        design={designs?.find((item) => item.id === draft.id) ?? null}
+        dirty={draft.dirty}
+      />
     </>
   );
 }

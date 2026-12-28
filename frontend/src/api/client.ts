@@ -184,3 +184,8 @@ export function updateDesign(designId: string, input: DesignInput): Promise<Desi
 export function deleteDesign(designId: string): Promise<void> {
   return request<void>(`/api/designs/${designId}`, { method: "DELETE" });
 }
+
+/** The version changes the URL after a save, so the browser fetches the new picture. */
+export function designRenderUrl(designId: string, version: string): string {
+  return `/api/designs/${designId}/render?v=${encodeURIComponent(version)}`;
+}

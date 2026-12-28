@@ -1,6 +1,6 @@
 # Exterior Renovation System
 
-Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection and material selection work. Realistic visualization, quantity estimates, and cost reports are not implemented yet.
+Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection, material selection and a redesign preview work. quantity estimates, and cost reports are not implemented yet.
 
 ## Requirements
 
@@ -28,6 +28,17 @@ Uploads must be JPEG, PNG or WebP, at most 10 MB, at least 640×480 and at most 
 The catalog is `backend/app/data/materials.json`: each material lists the surface types it suits and its color choices. Restart the API after editing it. Durability and maintenance notes are general indications, not supplier data. Prices and coverage rates are not in the catalog yet.
 
 In the Materials step, select detected surfaces, apply a material and color, and save the result as a named design. A photo can have several designs. The colored overlay is a preview only. A photo with saved designs cannot be re-analyzed until they are deleted, because a new analysis renumbers the surfaces.
+
+## Redesign preview
+
+A saved design is drawn onto the photo with OpenCV (`backend/app/services/overlay.py`). No image model is used: only the outlined surfaces change, the same design always gives the same picture, and it costs nothing.
+
+Limits:
+
+- It looks flatter than a photograph. Textures are not scaled to real dimensions or bent to the wall's perspective.
+- Cladding, tiles and wall paint cover everything inside the outline, including wires or plants in front of the surface.
+- Paint on windows, doors and gates only covers pixels that match the color found along the edge of the outline, so glass and dark openings stay. It can miss parts of a frame or catch a similarly colored object.
+- Its accuracy depends on the detected outlines. Windows, doors, gates and railings are cut out of the surfaces behind them only when they were detected.
 
 Run the backend tests with:
 

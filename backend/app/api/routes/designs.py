@@ -1,3 +1,4 @@
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -5,12 +6,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.routes.images import get_image_or_404
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.design import Design
 from app.models.image import Image
 from app.schemas.design import DesignRead, DesignWrite
+from app.schemas.image import Component
 from app.schemas.material import Catalog
 from app.services.catalog import load_catalog, materials_by_id
+from app.services.overlay import OverlayError, render
 
 router = APIRouter()
 
@@ -80,3 +84,20 @@ def delete_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
     db.delete(get_design_or_404(design_id, db))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/designs/{design_id}/render")
+def render_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
+    """The photo with the design's materials drawn on it. Made on request, so never out of date."""
+    design = get_design_or_404(design_id, db)
+    if not design.selections:
+        raise HTTPException(status_code=422, detail="Apply at least one material, then save the design")
+    image = get_image_or_404(design.image_id, db)
+    components = [Component.model_validate(item) for item in (image.result or {}).get("components", [])]
+    try:
+        data = render(
+            Path(get_settings().upload_dir) / image.file_name, components, design.selections, materials_by_id()
+        )
+    except OverlayError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from None
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})

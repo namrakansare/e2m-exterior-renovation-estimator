@@ -89,3 +89,16 @@ def test_blocks_reanalysis_while_designs_exist(api):
     client, image_id = api
     client.post(f"/api/images/{image_id}/designs", json={"name": "A", "selections": {"c1": PAINT}})
     assert client.post(f"/api/images/{image_id}/analyze").status_code == 409
+
+
+def test_renders_a_saved_design(api, monkeypatch):
+    client, image_id = api
+    monkeypatch.setattr("app.api.routes.designs.render", lambda *_: b"jpeg bytes")
+    design = client.post(f"/api/images/{image_id}/designs", json={"name": "A", "selections": {}}).json()
+    url = f"/api/designs/{design['id']}/render"
+    assert client.get(url).status_code == 422
+
+    client.put(f"/api/designs/{design['id']}", json={"name": "A", "selections": {"c1": PAINT}})
+    response = client.get(url)
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.content == b"jpeg bytes"
