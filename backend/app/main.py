@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.designs import router as designs_router
+from app.api.routes.estimates import router as estimates_router
 from app.api.routes.health import router as health_router
 from app.api.routes.images import fail_interrupted_analyses
 from app.api.routes.images import router as images_router
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     app.include_router(projects_router, prefix="/api")
     app.include_router(images_router, prefix="/api")
     app.include_router(designs_router, prefix="/api")
+    app.include_router(estimates_router, prefix="/api")
     return app
 
 

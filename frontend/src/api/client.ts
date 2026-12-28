@@ -42,7 +42,56 @@ export type Photo = {
   error: string | null;
   model: string | null;
   result: { usable: boolean; issues: string | null; components: Component[] } | null;
+  measurement: Measurement | null;
   created_at: string;
+};
+
+export type Override = { area_sqft?: number; length_ft?: number };
+
+export type Measurement = {
+  /** Top left, top right, bottom right, bottom left, as fractions of the photo. */
+  corners: [number, number][];
+  width_ft: number;
+  height_ft: number;
+  overrides: Record<string, Override>;
+};
+
+export type RateOverride = { material_rate?: number | null; labor_rate?: number | null; wastage_percent?: number | null };
+
+/** Keyed by material id; only what differs from the catalog. */
+export type Rates = Record<string, RateOverride>;
+
+export type Estimate = {
+  surfaces: {
+    component_id: string;
+    label: string;
+    type: ComponentType;
+    material_id: string;
+    measure: "area" | "length";
+    computed: number;
+    value: number;
+  }[];
+  lines: {
+    material_id: string;
+    option_id: string;
+    material: string;
+    option: string;
+    category: string;
+    unit: string;
+    measure: "area" | "length";
+    net: number;
+    wastage_percent: number;
+    quantity: number;
+    material_rate: number;
+    labor_rate: number;
+    material_cost: number;
+    labor_cost: number;
+    total: number;
+  }[];
+  categories: { category: string; material_cost: number; labor_cost: number; total: number }[];
+  material_total: number;
+  labor_total: number;
+  total: number;
 };
 
 export type Material = {
@@ -52,6 +101,11 @@ export type Material = {
   description: string;
   durability: string;
   maintenance: string;
+  measure: "area" | "length";
+  unit: string;
+  wastage_percent: number;
+  material_rate: number;
+  labor_rate: number;
   surfaces: ComponentType[];
   options: { id: string; name: string; color: string }[];
 };
@@ -188,4 +242,23 @@ export function deleteDesign(designId: string): Promise<void> {
 /** The version changes the URL after a save, so the browser fetches the new picture. */
 export function designRenderUrl(designId: string, version: string): string {
   return `/api/designs/${designId}/render?v=${encodeURIComponent(version)}`;
+}
+
+export function saveMeasurement(imageId: string, input: Measurement): Promise<Photo> {
+  return request<Photo>(`/api/images/${imageId}/measurement`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function getRates(projectId: string): Promise<{ rates: Rates }> {
+  return request<{ rates: Rates }>(`/api/projects/${projectId}/rates`);
+}
+
+export function saveRates(projectId: string, rates: Rates): Promise<{ rates: Rates }> {
+  return request<{ rates: Rates }>(`/api/projects/${projectId}/rates`, {
+    method: "PUT",
+    body: JSON.stringify({ rates }),
+  });
+}
+
+export function getEstimate(designId: string): Promise<Estimate> {
+  return request<Estimate>(`/api/designs/${designId}/estimate`);
 }

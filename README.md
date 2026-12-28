@@ -1,6 +1,6 @@
 # Exterior Renovation System
 
-Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection, material selection and a redesign preview work. quantity estimates, and cost reports are not implemented yet.
+Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection, material selection, a redesign preview and cost estimates work. Downloadable reports are not implemented yet.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ Uploads must be JPEG, PNG or WebP, at most 10 MB, at least 640×480 and at most 
 
 ## Materials and designs
 
-The catalog is `backend/app/data/materials.json`: each material lists the surface types it suits and its color choices. Restart the API after editing it. Durability and maintenance notes are general indications, not supplier data. Prices and coverage rates are not in the catalog yet.
+The catalog is `backend/app/data/materials.json`: each material lists the surface types it suits and its color choices. Restart the API after editing it. Durability and maintenance notes are general indications, not supplier data. It also holds each material's coverage, wastage, material rate and labor rate (see below).
 
 In the Materials step, select detected surfaces, apply a material and color, and save the result as a named design. A photo can have several designs. The colored overlay is a preview only. A photo with saved designs cannot be re-analyzed until they are deleted, because a new analysis renumbers the surfaces.
 
@@ -39,6 +39,30 @@ Limits:
 - Cladding, tiles and wall paint cover everything inside the outline, including wires or plants in front of the surface.
 - Paint on windows, doors and gates only covers pixels that match the color found along the edge of the outline, so glass and dark openings stay. It can miss parts of a frame or catch a similarly colored object.
 - Its accuracy depends on the detected outlines. Windows, doors, gates and railings are cut out of the surfaces behind them only when they were detected.
+
+## Estimates
+
+In the Estimate step:
+
+1. Drag four points to the corners of the front wall and enter its width and height in feet.
+2. Choose a saved design. The app corrects the perspective and measures each surface that has a material.
+3. Type over any size the photo gets wrong.
+4. Edit material rates, labor rates or wastage if needed. Edited rates are kept per project.
+
+How it is calculated (`backend/app/services/estimate.py`):
+
+- A surface's net area is its outline minus the windows, doors, gates, railings and smaller surfaces in front of it.
+- Railing materials are measured by length (the width of the outline). Painted windows count 30% of their outline and painted railings 50%.
+- Quantity = size × coats ÷ coverage, plus wastage, rounded up to whole units. Each material and color is bought separately.
+- Material cost = quantity × material rate. Labor cost = size without wastage × labor rate.
+
+Limits:
+
+- **The starting rates, coverage and wastage in the catalog are sample values in rupees, not supplier quotes.** Check them before relying on a total.
+- The house is treated as one flat wall. Balcony depth, pillar sides and set-back walls are not seen; type those sizes.
+- Accuracy depends on the detected outlines, the corner points and the dimensions you enter.
+- Applying a railing material to both a balcony and the railing on it counts that railing twice.
+- GST, transport and scaffolding are not included. Estimates are advisory.
 
 Run the backend tests with:
 
@@ -69,7 +93,7 @@ Check the migration revision:
 docker compose exec api alembic current
 ```
 
-Expected output includes `0004_designs (head)`.
+Expected output includes `0005_estimates (head)`.
 
 ## Production-style run
 

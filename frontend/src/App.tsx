@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ApiError, Project, createProject, getReady, listProjects } from "./api/client";
+import { EstimateStep } from "./components/EstimateStep";
 import { MaterialsStep } from "./components/MaterialsStep";
 import { PhotosStep } from "./components/PhotosStep";
 
@@ -236,6 +237,8 @@ export function App() {
                 <PhotosStep key={selected.id} projectId={selected.id} />
               ) : step === "materials" && selected ? (
                 <MaterialsStep key={selected.id} projectId={selected.id} />
+              ) : step === "estimate" && selected ? (
+                <EstimateStep key={selected.id} projectId={selected.id} />
               ) : (
                 <section className="panel">
                   <p>This step is not built yet. The selected project stays available while you move between steps.</p>

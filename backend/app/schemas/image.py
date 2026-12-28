@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 ComponentType = Literal[
     "wall",
@@ -33,6 +33,26 @@ class AnalysisResult(BaseModel):
     components: list[Component]
 
 
+Fraction = Annotated[float, Field(ge=0, le=1)]
+Feet = Annotated[float, Field(gt=0, le=500)]
+
+
+class Override(BaseModel):
+    """A size typed by the user, used instead of the one worked out from the photo."""
+
+    area_sqft: Annotated[float, Field(gt=0, le=100_000)] | None = None
+    length_ft: Feet | None = None
+
+
+class Measurement(BaseModel):
+    # Facade corners as fractions of the photo: top left, top right, bottom right, bottom left.
+    corners: list[tuple[Fraction, Fraction]] = Field(min_length=4, max_length=4)
+    width_ft: Feet
+    height_ft: Feet
+    # Keyed by component id.
+    overrides: dict[str, Override] = {}
+
+
 class ImageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -44,4 +64,5 @@ class ImageRead(BaseModel):
     error: str | None
     model: str | None
     result: AnalysisResult | None
+    measurement: Measurement | None
     created_at: datetime

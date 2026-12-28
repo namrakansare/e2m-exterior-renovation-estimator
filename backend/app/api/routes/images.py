@@ -117,6 +117,9 @@ def retry_analysis(image_id: UUID, background: BackgroundTasks, db: Session = De
         # A new analysis renumbers the surfaces, which would break the saved selections.
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Delete this photo's saved designs first")
     image.status, image.error = "pending", None
+    if image.measurement:
+        # The facade corners still hold, but sizes typed for the old surfaces do not.
+        image.measurement = {**image.measurement, "overrides": {}}
     db.commit()
     background.add_task(run_analysis, image.id)
     return image
