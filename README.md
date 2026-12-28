@@ -1,6 +1,6 @@
 # Exterior Renovation System
 
-Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Image upload, material visualization, quantity estimates, and cost reports are not implemented yet.
+Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload and component detection work. Material visualization, quantity estimates, and cost reports are not implemented yet.
 
 ## Requirements
 
@@ -8,6 +8,26 @@ Pre-construction planning platform for exterior house renovation. This repositor
 - Copy [.env.example](.env.example) to `.env` before a shared or public deployment, and replace the database password. Local Compose uses the same defaults when `.env` is absent.
 
 If you change `POSTGRES_PASSWORD`, set `DATABASE_URL` to the same user, password, and database name. Inside Compose the host name is `db`.
+
+## Photo analysis
+
+Photos are analyzed with the Gemini API.
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/).
+2. Put it in `.env` as `GEMINI_API_KEY=...`. Never commit this file.
+3. Run `docker compose up -d` again so the API picks it up.
+
+`GEMINI_MODEL` selects the model (default `gemini-helium`).
+
+**Privacy:** on the free tier, Google uses submitted data to improve its products. Use your own or sample photos only, and switch to a paid key before real users upload.
+
+Uploads must be JPEG, PNG or WebP, at most 10 MB, at least 640×480 and at most 8000 px per side. The stored copy is rotated upright, limited to 2048 px and stripped of metadata such as GPS location. There is no login yet, so anyone who can reach the app can view the photos.
+
+Run the backend tests with:
+
+```bash
+docker compose exec api sh -c "pip install --user -r requirements-dev.txt && python -m pytest"
+```
 
 ## Local development
 
@@ -32,7 +52,7 @@ Check the migration revision:
 docker compose exec api alembic current
 ```
 
-Expected output includes `0001_baseline (head)`.
+Expected output includes `0003_images (head)`.
 
 ## Production-style run
 

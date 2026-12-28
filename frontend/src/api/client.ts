@@ -15,6 +15,36 @@ export type ProjectInput = {
   address?: string;
 };
 
+export type ComponentType =
+  | "wall"
+  | "window"
+  | "door"
+  | "balcony"
+  | "pillar"
+  | "parapet"
+  | "gate"
+  | "roof_edge"
+  | "railing";
+
+export type Component = {
+  id: string;
+  type: ComponentType;
+  label: string;
+  polygon: [number, number][];
+};
+
+export type Photo = {
+  id: string;
+  project_id: string;
+  width: number;
+  height: number;
+  status: "pending" | "processing" | "done" | "failed";
+  error: string | null;
+  model: string | null;
+  result: { usable: boolean; issues: string | null; components: Component[] } | null;
+  created_at: string;
+};
+
 export class ApiError extends Error {
   status: number;
 
@@ -49,7 +79,8 @@ function detailMessage(body: unknown): string | null {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
-  if (init?.body) {
+  // The browser sets the multipart boundary itself for FormData.
+  if (init?.body && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -88,4 +119,22 @@ export function createProject(input: ProjectInput): Promise<Project> {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function listImages(projectId: string): Promise<Photo[]> {
+  return request<Photo[]>(`/api/projects/${projectId}/images`);
+}
+
+export function uploadImage(projectId: string, file: File): Promise<Photo> {
+  const body = new FormData();
+  body.append("file", file);
+  return request<Photo>(`/api/projects/${projectId}/images`, { method: "POST", body });
+}
+
+export function retryAnalysis(imageId: string): Promise<Photo> {
+  return request<Photo>(`/api/images/${imageId}/analyze`, { method: "POST" });
+}
+
+export function imageFileUrl(imageId: string): string {
+  return `/api/images/${imageId}/file`;
 }

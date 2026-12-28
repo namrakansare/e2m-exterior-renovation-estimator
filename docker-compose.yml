@@ -23,8 +23,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-renovation}:${POSTGRES_PASSWORD:-renovation}@db:5432/${POSTGRES_DB:-renovation}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
     volumes:
       - ./backend:/app
+      - uploads:/data/uploads
     ports:
       - "8000:8000"
     depends_on:
@@ -57,3 +60,4 @@ services:
 volumes:
   postgres_data:
   web_node_modules:
+  uploads:

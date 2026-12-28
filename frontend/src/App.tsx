@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ApiError, Project, createProject, getReady, listProjects } from "./api/client";
+import { PhotosStep } from "./components/PhotosStep";
 
 const STEPS = [
   { id: "projects", label: "Projects", hint: "Start a renovation plan" },
@@ -230,13 +231,14 @@ export function App() {
               <p className="eyebrow">{selected?.name}</p>
               <h1>{activeStep.label}</h1>
               <p className="lede">{activeStep.hint}</p>
-              <section className="panel">
-                <p>
-                  This step is part of the planning layout. Photo upload, surface mapping, materials, and costing
-                  come next. The selected project stays available while you move between steps.
-                </p>
-                {selected?.address && <p className="project-meta">{selected.address}</p>}
-              </section>
+              {step === "photos" && selected ? (
+                <PhotosStep key={selected.id} projectId={selected.id} />
+              ) : (
+                <section className="panel">
+                  <p>This step is not built yet. The selected project stays available while you move between steps.</p>
+                  {selected?.address && <p className="project-meta">{selected.address}</p>}
+                </section>
+              )}
             </section>
           )}
         </main>

@@ -18,7 +18,9 @@ COPY app ./app
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh \
     && chmod 755 /entrypoint.sh \
-    && chown -R app:app /app
+    && chown -R app:app /app \
+    && mkdir -p /data/uploads \
+    && chown -R app:app /data
 
 USER app
 
