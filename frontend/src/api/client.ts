@@ -1,0 +1,91 @@
+export type ReadyResponse = {
+  status: string;
+  database: string;
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  address: string | null;
+  created_at: string;
+};
+
+export type ProjectInput = {
+  name: string;
+  address?: string;
+};
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+function detailMessage(body: unknown): string | null {
+  if (!body || typeof body !== "object" || !("detail" in body)) {
+    return null;
+  }
+  const detail = (body as { detail: unknown }).detail;
+  if (typeof detail === "string") {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => {
+        if (item && typeof item === "object" && "msg" in item) {
+          return String((item as { msg: unknown }).msg);
+        }
+        return String(item);
+      })
+      .join(" ");
+  }
+  return null;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Accept", "application/json");
+  if (init?.body) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch {
+    throw new ApiError(0, "Cannot reach the API. Check that it is running.");
+  }
+  if (!response.ok) {
+    // A proxy answers 5xx with no JSON body when the API itself is down.
+    let message =
+      response.status >= 500
+        ? "Cannot reach the API. Check that it is running."
+        : `API returned ${response.status}`;
+    try {
+      message = detailMessage(await response.json()) ?? message;
+    } catch {
+      // Keep the status message when the body is not JSON.
+    }
+    throw new ApiError(response.status, message);
+  }
+  return (await response.json()) as T;
+}
+
+export function getReady(): Promise<ReadyResponse> {
+  return request<ReadyResponse>("/api/ready");
+}
+
+export function listProjects(): Promise<Project[]> {
+  return request<Project[]>("/api/projects");
+}
+
+export function createProject(input: ProjectInput): Promise<Project> {
+  return request<Project>("/api/projects", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

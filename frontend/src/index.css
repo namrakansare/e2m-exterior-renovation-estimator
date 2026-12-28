@@ -1,0 +1,299 @@
+:root {
+  color-scheme: light;
+  --ink: #1c1915;
+  --muted: #5c564c;
+  --paper: #f6f1e8;
+  --panel: #fffdf8;
+  --line: #e4d9c8;
+  --good: #1f6b45;
+  --bad: #8d2f2f;
+  --accent: #9a5b2f;
+  --accent-soft: #f3e4d6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.topbar strong {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 1.05rem;
+}
+
+.eyebrow {
+  margin: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.status-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.status-ready {
+  color: var(--good);
+}
+
+.status-ready .status-dot {
+  background: var(--good);
+}
+
+.status-unavailable {
+  color: var(--bad);
+}
+
+.status-unavailable .status-dot {
+  background: var(--bad);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidenav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-right: 1px solid var(--line);
+}
+
+.nav-item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nav-item:hover:not(:disabled) {
+  background: var(--panel);
+}
+
+.nav-item.active {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.nav-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nav-index {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.nav-item.active .nav-index {
+  background: var(--accent);
+  color: white;
+}
+
+.nav-label,
+.nav-hint {
+  display: block;
+}
+
+.nav-label {
+  font-weight: 650;
+}
+
+.nav-hint {
+  margin-top: 0.1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+main {
+  max-width: 46rem;
+  padding: 2rem 1.5rem 3rem;
+}
+
+h1 {
+  margin: 0.35rem 0 0.6rem;
+  font-size: 2.2rem;
+  line-height: 1.1;
+  font-weight: 650;
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.4rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.panel p {
+  margin: 0;
+}
+
+.form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.form input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font-weight: 450;
+}
+
+.form button,
+.project {
+  border: 0;
+  border-radius: 8px;
+}
+
+.form button {
+  justify-self: start;
+  padding: 0.65rem 1rem;
+  background: var(--accent);
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.project {
+  width: 100%;
+  text-align: left;
+  padding: 0.8rem 0.9rem;
+  background: white;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.project.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.project-name,
+.project-meta {
+  display: block;
+}
+
+.project-name {
+  font-weight: 650;
+}
+
+.project-meta {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.bad {
+  color: var(--bad);
+  font-weight: 450;
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .sidenav {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+}
