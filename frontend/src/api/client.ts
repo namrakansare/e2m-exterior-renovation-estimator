@@ -31,6 +31,14 @@ export type Component = {
   type: ComponentType;
   label: string;
   polygon: [number, number][];
+  depth_ft: number | null;
+};
+
+export type Facade = {
+  /** Top left, top right, bottom right, bottom left, as fractions of the photo. */
+  corners: [number, number][];
+  width_ft: number;
+  height_ft: number;
 };
 
 export type Photo = {
@@ -41,20 +49,27 @@ export type Photo = {
   status: "pending" | "processing" | "done" | "failed";
   error: string | null;
   model: string | null;
-  result: { usable: boolean; issues: string | null; components: Component[] } | null;
+  result: { usable: boolean; issues: string | null; components: Component[]; suggestion: Facade | null } | null;
   measurement: Measurement | null;
   created_at: string;
 };
 
-export type Override = { area_sqft?: number; length_ft?: number };
+export type Size = { width_ft: number; height_ft: number; depth_ft: number; area_sqft: number };
 
-export type Measurement = {
-  /** Top left, top right, bottom right, bottom left, as fractions of the photo. */
-  corners: [number, number][];
-  width_ft: number;
-  height_ft: number;
-  overrides: Record<string, Override>;
+export type PartSize = {
+  component_id: string;
+  label: string;
+  type: ComponentType;
+  /** From the photo and the suggestions. */
+  computed: Size;
+  /** With the saved edits applied. */
+  current: Size;
 };
+
+/** `length_ft` was saved by earlier versions; it means the width. */
+export type Override = Partial<Size> & { length_ft?: number };
+
+export type Measurement = Facade & { overrides: Record<string, Override> };
 
 export type RateOverride = { material_rate?: number | null; labor_rate?: number | null; wastage_percent?: number | null };
 
@@ -248,6 +263,10 @@ export function designRenderUrl(designId: string, version: string): string {
 
 export function saveMeasurement(imageId: string, input: Measurement): Promise<Photo> {
   return request<Photo>(`/api/images/${imageId}/measurement`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function getSizes(imageId: string): Promise<PartSize[]> {
+  return request<PartSize[]>(`/api/images/${imageId}/sizes`);
 }
 
 export function getRates(projectId: string): Promise<{ rates: Rates }> {

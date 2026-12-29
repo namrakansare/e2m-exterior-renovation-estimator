@@ -11,7 +11,7 @@ from app.models import Image, Project
 from app.schemas.estimate import RateOverride
 from app.schemas.image import Component, Measurement
 from app.services.catalog import materials_by_id
-from app.services.estimate import EstimateError, estimate, surface_sizes
+from app.services.estimate import EstimateError, estimate, part_sizes, surface_sizes
 
 MATERIALS = materials_by_id()
 PAINT = {"material_id": "exterior-emulsion", "option_id": "sand"}
@@ -48,7 +48,7 @@ def test_corrects_perspective():
     # A 40 x 20 ft wall seen at an angle: the far (right) side looks shorter.
     corners = [(0.1, 0.1), (0.9, 0.3), (0.9, 0.7), (0.1, 0.9)]
     wall = Component(id="wall", type="wall", label="wall", polygon=corners)
-    area, length = surface_sizes([wall], measurement(corners), 1600, 1200)["wall"]
+    area, length = surface_sizes([wall], measurement(corners), 1600, 1200)["wall"][:2]
     assert area == pytest.approx(800, rel=0.01)
     assert length == pytest.approx(40, rel=0.001)
 
@@ -100,6 +100,44 @@ def test_railings_use_length_and_painted_windows_only_the_frame():
     values = {item.component_id: item.value for item in result.surfaces}
     assert values["railing"] == pytest.approx(20, rel=0.01)
     assert values["window"] == pytest.approx(30, rel=0.02)
+
+
+def test_reports_width_and_height_of_every_part():
+    window = part_sizes([WALL, WINDOW], measurement(), 800, 400)["window"]
+    assert window.current.width_ft == pytest.approx(10, rel=0.01)
+    assert window.current.height_ft == pytest.approx(10, rel=0.01)
+    assert window.current == window.computed
+
+
+@pytest.mark.parametrize("edit", [{"width_ft": 20}, {"area_sqft": 200}])
+def test_enlarging_a_window_shrinks_the_wall(edit):
+    parts = part_sizes([WALL, WINDOW], measurement(window=edit), 800, 400)
+    assert parts["window"].current.area_sqft == pytest.approx(200, rel=0.02)
+    assert parts["wall"].current.area_sqft == pytest.approx(600, rel=0.02)
+    assert parts["wall"].computed.area_sqft == pytest.approx(700, rel=0.02)
+
+
+def test_depth_adds_the_side_faces():
+    pillar = box("pillar", "pillar", 0.5, 0, 0.6, 1).model_copy(update={"depth_ft": 1})  # 4 x 20 ft
+    suggested = part_sizes([pillar], measurement(), 800, 400)["pillar"]
+    assert suggested.current.area_sqft == pytest.approx(120, rel=0.02)
+    typed = part_sizes([pillar], measurement(pillar={"depth_ft": 0}), 800, 400)["pillar"]
+    assert typed.current.area_sqft == pytest.approx(80, rel=0.02)
+
+
+def test_typed_window_area_still_gets_the_painted_share():
+    selections = {"window": {"material_id": "enamel-paint", "option_id": "white"}}
+    result = estimate([WINDOW], selections, MATERIALS, measurement(window={"area_sqft": 200}), {}, 800, 400)
+    assert result.surfaces[0].value == 60
+
+
+def test_lists_sizes_without_a_design(api):
+    client, _, image_id = api
+    url = f"/api/images/{image_id}/sizes"
+    assert client.get(url).status_code == 422
+    client.put(f"/api/images/{image_id}/measurement", json={"corners": FLAT, "width_ft": 55, "height_ft": 20})
+    [wall] = client.get(url).json()
+    assert wall["current"]["width_ft"] == pytest.approx(55, rel=0.01)
 
 
 @pytest.fixture

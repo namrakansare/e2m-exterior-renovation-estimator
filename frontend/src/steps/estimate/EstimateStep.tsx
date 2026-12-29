@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useBlocker } from "react-router";
-import { Measurement, Photo, saveMeasurement } from "../../api/client";
+import { Measurement, PartSize, Photo, getSizes, saveMeasurement } from "../../api/client";
 import { useBlockNext } from "../../flow/FlowLayout";
 import { isUsable, useFlow } from "../../flow/FlowProvider";
 import { useUnsavedWarning } from "../../flow/useUnsavedWarning";
@@ -12,6 +12,7 @@ import { PhotoPicker } from "../../ui/PhotoPicker";
 import { EmptyState, ErrorMessage } from "../../ui/Status";
 import { CostTable } from "./CostTable";
 import { Corners, FacadeMeasure } from "./FacadeMeasure";
+import { PartSizesTable } from "./PartSizesTable";
 import { QuantitiesTable } from "./QuantitiesTable";
 import { RateEditor } from "./RateEditor";
 import "./estimate.css";
@@ -37,14 +38,19 @@ function PhotoEstimate({ photo }: { photo: Photo }) {
   const { project, materials, rates, costedDesigns, design, estimate, select, setPhoto, setRates, retryEstimate } =
     useFlow();
   const saved = photo.measurement;
-  const [corners, setCorners] = useState<Corners>(() => saved?.corners ?? surfaceBounds(photo));
-  const [width, setWidth] = useState(saved ? String(saved.width_ft) : "");
-  const [height, setHeight] = useState(saved ? String(saved.height_ft) : "");
-  // Typed sizes as text, keyed by "component id.field", since a surface can be costed by area or by length.
+  // Saved values first, then the AI's suggestion.
+  const start = saved ?? photo.result?.suggestion;
+  const [corners, setCorners] = useState<Corners>(() => start?.corners ?? surfaceBounds(photo));
+  const [width, setWidth] = useState(start ? String(start.width_ft) : "");
+  const [height, setHeight] = useState(start ? String(start.height_ft) : "");
+  // Typed sizes as text, keyed by "component id.field".
   const [typed, setTyped] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       Object.entries(saved?.overrides ?? {}).flatMap(([id, sizes]) =>
-        Object.entries(sizes).map(([field, value]) => [`${id}.${field}`, String(value)]),
+        Object.entries(sizes).map(([field, value]) => [
+          `${id}.${field === "length_ft" ? "width_ft" : field}`,
+          String(value),
+        ]),
       ),
     ),
   );
@@ -52,6 +58,24 @@ function PhotoEstimate({ photo }: { photo: Photo }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const result = estimate.status === "ready" ? estimate.value : null;
+  const [parts, setParts] = useState<PartSize[] | null>(null);
+  const [partsError, setPartsError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const measured = JSON.stringify(saved);
+
+  useEffect(() => {
+    if (!saved) {
+      return;
+    }
+    let cancelled = false;
+    setPartsError(null);
+    getSizes(photo.id)
+      .then((value) => !cancelled && setParts(value))
+      .catch((cause) => !cancelled && setPartsError(message(cause, "Could not work out the sizes")));
+    return () => {
+      cancelled = true;
+    };
+  }, [photo.id, measured, attempt]);
 
   useBlockNext(dirty ? "Save your measurements first" : null);
   useUnsavedWarning(dirty);
@@ -75,7 +99,8 @@ function PhotoEstimate({ photo }: { photo: Photo }) {
     const overrides: Measurement["overrides"] = {};
     for (const [key, text] of Object.entries(typed)) {
       const [id, field] = key.split(".");
-      if (Number(text) > 0) {
+      // A depth of 0 is a real answer: the part does not stick out.
+      if (Number(text) > 0 || (field === "depth_ft" && text !== "" && Number(text) === 0)) {
         overrides[id] = { ...overrides[id], [field]: Number(text) };
       }
     }
@@ -123,11 +148,34 @@ function PhotoEstimate({ photo }: { photo: Photo }) {
         onHeight={edited(setHeight)}
       >
         {saveButton}
+        {!saved && photo.result?.suggestion && (
+          <span className="notice">Size and corners suggested by AI. Check them before saving.</span>
+        )}
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </FacadeMeasure>
 
+      <Panel>
+        <h2>2. Sizes of detected parts</h2>
+        {!saved && <p className="notice">Check the facade width and height, then save to see every part's size.</p>}
+        {saved && !parts && !partsError && <p role="status">Measuring…</p>}
+        {partsError && <ErrorMessage onRetry={() => setAttempt((current) => current + 1)}>{partsError}</ErrorMessage>}
+        {parts && (
+          <>
+            <PartSizesTable
+              parts={parts}
+              typed={typed}
+              onType={(key, value) => edited(setTyped)({ ...typed, [key]: value })}
+              onReset={(keys) =>
+                edited(setTyped)(Object.fromEntries(Object.entries(typed).filter(([key]) => !keys.includes(key))))
+              }
+            />
+            {saveButton}
+          </>
+        )}
+      </Panel>
+
       <Panel aria-live="polite">
-        <h2>2. Surfaces and quantities</h2>
+        <h2>3. Surfaces and quantities</h2>
         {costedDesigns.length > 0 && (
           <div className="toolbar">
             <label>
@@ -146,16 +194,7 @@ function PhotoEstimate({ photo }: { photo: Photo }) {
         {design && !saved && <p className="notice">Enter the facade width and height, then save.</p>}
         {estimate.status === "loading" && <p role="status">Calculating…</p>}
         {estimate.status === "failed" && <ErrorMessage onRetry={retryEstimate}>{estimate.message}</ErrorMessage>}
-        {result && (
-          <>
-            <QuantitiesTable
-              result={result}
-              typed={typed}
-              onType={(key, value) => edited(setTyped)({ ...typed, [key]: value })}
-            />
-            {saveButton}
-          </>
-        )}
+        {result && <QuantitiesTable result={result} />}
       </Panel>
 
       {result && <CostTable result={result} />}

@@ -10,3 +10,4 @@ python-multipart==0.0.37
 numpy==2.5.5
 opencv-python-headless==5.1.0.95
 fpdf2==2.9.0
+vercel==0.13.8

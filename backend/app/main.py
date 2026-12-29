@@ -1,8 +1,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from vercel.headers import set_headers
 
 from app.api.routes.dashboard import router as dashboard_router
 from app.api.routes.designs import router as designs_router
@@ -30,6 +31,13 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def share_headers(request: Request, call_next):
+        # On Vercel the Blob token arrives in a request header, where the SDK looks for it.
+        set_headers(request.headers)
+        return await call_next(request)
+
     app.include_router(health_router, prefix="/api")
     app.include_router(projects_router, prefix="/api")
     app.include_router(images_router, prefix="/api")

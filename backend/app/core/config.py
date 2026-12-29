@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,15 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-helium"
     upload_dir: str = "/data/uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
+    # Vercel sets VERCEL=1 in its functions.
+    vercel: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, url: str) -> str:
+        """Hosted Postgres hands out postgres:// URLs, which SQLAlchemy would not open with psycopg 3."""
+        scheme, separator, rest = url.partition("://")
+        return f"postgresql+psycopg://{rest}" if scheme in ("postgres", "postgresql") else url
 
     @property
     def cors_origin_list(self) -> list[str]:

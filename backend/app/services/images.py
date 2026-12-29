@@ -1,10 +1,11 @@
 """Validate an uploaded photo and store a clean copy of it."""
 
 from io import BytesIO
-from pathlib import Path
 from uuid import uuid4
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.services import storage
 
 # MPO is the multi-picture JPEG that many phone cameras produce.
 ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP"}
@@ -56,8 +57,8 @@ def save_image(data: bytes, upload_dir: str, max_bytes: int) -> tuple[str, int, 
     image.thumbnail((STORED_LONG_SIDE, STORED_LONG_SIDE))
     image.info = {}  # drop EXIF (including GPS), comments and other metadata
 
-    directory = Path(upload_dir)
-    directory.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4().hex}.jpg"
-    image.save(directory / name, "JPEG", quality=90)
+    output = BytesIO()
+    image.save(output, "JPEG", quality=90)
+    storage.write(upload_dir, name, output.getvalue())
     return name, image.width, image.height

@@ -63,10 +63,6 @@ function Review({ photo, picker }: { photo: Photo; picker: ReactNode }) {
         {picker}
         <Panel>
           {photo.result?.issues && <p className="notice">{photo.result.issues}</p>}
-          <p className="meta">
-            Check that the outlines match the house. Outlines cannot be edited yet; if they are wrong, upload a clearer
-            photo.
-          </p>
           {types.map((type) => {
             const items = components.filter((component) => component.type === type);
             return (

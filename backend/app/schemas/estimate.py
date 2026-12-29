@@ -18,6 +18,21 @@ class Rates(BaseModel):
     rates: dict[str, RateOverride]
 
 
+class Size(BaseModel):
+    width_ft: float
+    height_ft: float
+    depth_ft: float
+    area_sqft: float
+
+
+class PartSize(BaseModel):
+    component_id: str
+    label: str
+    type: ComponentType
+    computed: Size  # from the photo and the suggestions
+    current: Size  # with the user's edits applied
+
+
 class SurfaceMeasure(BaseModel):
     component_id: str
     label: str
@@ -25,7 +40,7 @@ class SurfaceMeasure(BaseModel):
     material_id: str
     measure: str
     computed: float  # sq ft or running ft, from the photo
-    value: float  # what is costed: the override if there is one
+    value: float  # what is costed, with the user's edits
     overridden: bool
     cost: float = 0  # this surface's share of its material line, material and labor together
 

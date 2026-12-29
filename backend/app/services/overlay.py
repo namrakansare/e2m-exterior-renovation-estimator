@@ -5,8 +5,6 @@ design always gives the same image. Textures are drawn flat, without perspective
 and are lit with the brightness of the original surface so that shadows survive.
 """
 
-from pathlib import Path
-
 import cv2
 import numpy as np
 
@@ -22,12 +20,12 @@ class OverlayError(Exception):
 
 
 def render(
-    source: Path,
+    source: bytes,
     components: list[Component],
     selections: dict[str, dict[str, str]],
     materials: dict[str, Material],
 ) -> bytes:
-    photo = cv2.imread(str(source))
+    photo = cv2.imdecode(np.frombuffer(source, np.uint8), cv2.IMREAD_COLOR) if source else None
     if photo is None:
         raise OverlayError("The photo file is missing or unreadable")
     ok, encoded = cv2.imencode(".jpg", compose(photo, components, selections, materials), [cv2.IMWRITE_JPEG_QUALITY, 95])

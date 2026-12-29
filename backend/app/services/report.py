@@ -13,8 +13,8 @@ from app.models.project import Project
 from app.schemas.estimate import Estimate
 from app.schemas.material import Material
 
-# Installed by the Dockerfile. Without it the built-in font is used, which only has Latin letters.
-FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
+# Shipped with the app, for the rupee sign. Without it the built-in font only has Latin letters.
+FONT_DIR = Path(__file__).resolve().parent.parent / "fonts"
 ACCENT = (154, 91, 47)
 
 
@@ -93,7 +93,7 @@ def build_report(
     design: Design,
     result: Estimate,
     materials: dict[str, Material],
-    photo: Path,
+    photo: bytes,
     redesigned: bytes,
 ) -> bytes:
     pdf = Report()
@@ -106,7 +106,7 @@ def build_report(
     pdf.line_of(f"Design: {design.name}    Date: {date.today():%d %b %Y}")
     pdf.line_of(f"Estimated total: {pdf.money(result.total)}", 14, "B", 9)
     pdf.ln(2)
-    picture(pdf, str(photo), "Original")
+    picture(pdf, BytesIO(photo), "Original")
     picture(pdf, BytesIO(redesigned), "Redesigned (a flat preview of the chosen materials, not a photograph)")
 
     pdf.add_page()
@@ -126,7 +126,7 @@ def build_report(
     pdf.grid(["Surface", "Material and color", "Size", "Cost share"], rows, [32, 38, 17, 13],
              ["LEFT", "LEFT", "RIGHT", "RIGHT"])
     if any(surface.overridden for surface in result.surfaces):
-        pdf.line_of("* Size typed by the owner. Other sizes are worked out from the photo.", 8)
+        pdf.line_of("* Size changed by the owner's edits. Other sizes are worked out from the photo.", 8)
 
     pdf.heading("Quantities and cost")
     pdf.grid(

@@ -166,3 +166,15 @@
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
 }
+
+/* Two classes, so that the rules of a surrounding panel do not remove the spacing. */
+.dialog .dialog-message {
+  margin: var(--space-3) 0 var(--space-5);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dialog .dialog-message + .actions {
+  justify-content: flex-end;
+  gap: var(--space-3);
+}

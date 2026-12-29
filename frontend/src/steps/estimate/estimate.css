@@ -13,6 +13,11 @@
   touch-action: none;
 }
 
+input.edited {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .facade {
   fill: rgb(29 78 216 / 0.12);
   stroke: var(--mark);

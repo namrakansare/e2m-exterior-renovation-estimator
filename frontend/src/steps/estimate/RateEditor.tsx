@@ -63,7 +63,7 @@ export function RateEditor({ projectId, materials, rates, onSaved }: RateEditorP
 
   return (
     <Panel>
-      <h2>4. Rates</h2>
+      <h2>5. Rates</h2>
       <p className="meta">Changes apply to every design in this project.</p>
       <div className="table-scroll">
         <table>

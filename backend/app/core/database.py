@@ -18,7 +18,10 @@ _session_factory: sessionmaker[Session] | None = None
 def get_engine() -> Engine:
     global _engine
     if _engine is None:
-        _engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+        url = get_settings().database_url
+        # Connection poolers such as Neon's can break psycopg's prepared statements.
+        options = {"prepare_threshold": None} if url.startswith("postgresql") else {}
+        _engine = create_engine(url, pool_pre_ping=True, connect_args=options)
     return _engine
 
 

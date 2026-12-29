@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Design } from "../../api/client";
 import { Button } from "../../ui/Button";
+import { Dialog } from "../../ui/Dialog";
 import { Panel } from "../../ui/Panel";
 import { ErrorMessage } from "../../ui/Status";
 import { Draft, blank, opened } from "./draft";
@@ -67,8 +68,8 @@ export function DesignToolbar({ designs, draft, busy, error, onChange, onSave, o
           </Button>
         )}
         {draft.id && (
-          <Button disabled={busy} onClick={confirmDelete ? onDelete : () => setConfirmDelete(true)}>
-            {confirmDelete ? "Confirm delete" : "Delete"}
+          <Button disabled={busy} onClick={() => setConfirmDelete(true)}>
+            Delete
           </Button>
         )}
       </div>
@@ -76,6 +77,17 @@ export function DesignToolbar({ designs, draft, busy, error, onChange, onSave, o
         {draft.dirty ? "Unsaved changes. Save or discard them to switch designs." : draft.id ? "Saved." : "Not saved yet."}
       </p>
       {error && <ErrorMessage>{error}</ErrorMessage>}
+      {confirmDelete && (
+        <Dialog title="Delete design?" onClose={() => setConfirmDelete(false)}>
+          <p className="dialog-message">“{designs.find((item) => item.id === draft.id)?.name}” will be permanently deleted.</p>
+          <div className="actions">
+            <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button variant="primary" onClick={onDelete}>
+              Delete design
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </Panel>
   );
 }

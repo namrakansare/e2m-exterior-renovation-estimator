@@ -4,6 +4,7 @@ import { useBlockNext } from "../flow/FlowLayout";
 import { isUsable, isWorking, useFlow } from "../flow/FlowProvider";
 import { useUnsavedWarning } from "../flow/useUnsavedWarning";
 import { message } from "../lib/format";
+import { shrink } from "../lib/shrink";
 import { Button } from "../ui/Button";
 import { DropZone } from "../ui/DropZone";
 import { Panel } from "../ui/Panel";
@@ -45,6 +46,7 @@ export function PhotosStep() {
   const [uploading, setUploading] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState<string | null>(null);
 
   useBlockNext(
     uploading
@@ -79,7 +81,7 @@ export function PhotosStep() {
       }
       mark(index, { state: "uploading" });
       try {
-        addPhoto(await uploadImage(project.id, file), !shown);
+        addPhoto(await uploadImage(project.id, await shrink(file)), !shown);
         shown = true;
         mark(index, { state: "done" });
       } catch (cause) {
@@ -91,11 +93,14 @@ export function PhotosStep() {
 
   async function onRetry(id: string) {
     setError(null);
+    setRetrying(id);
     try {
       await retryAnalysis(id);
       reloadPhotos();
     } catch (cause) {
       setError(message(cause, "Could not restart the analysis"));
+    } finally {
+      setRetrying(null);
     }
   }
 
@@ -139,7 +144,7 @@ export function PhotosStep() {
       </div>
 
       {photo ? (
-        <PhotoStatus photo={photo} onRetry={onRetry} error={error} />
+        <PhotoStatus photo={photo} onRetry={onRetry} retrying={retrying === photo.id} error={error} />
       ) : (
         <Panel>
           <p className="notice">
@@ -151,10 +156,10 @@ export function PhotosStep() {
   );
 }
 
-type StatusProps = { photo: Photo; onRetry: (id: string) => void; error: string | null };
+type StatusProps = { photo: Photo; onRetry: (id: string) => void; retrying: boolean; error: string | null };
 
 /** The photo, with what the analysis found written under it. */
-function PhotoStatus({ photo, onRetry, error }: StatusProps) {
+function PhotoStatus({ photo, onRetry, retrying, error }: StatusProps) {
   const found = photo.result?.components.length ?? 0;
   return (
     <Panel className="photo-panel" aria-live="polite">
@@ -164,7 +169,9 @@ function PhotoStatus({ photo, onRetry, error }: StatusProps) {
         {photo.status === "failed" && (
           <div className="error bad">
             <span>{photo.error}</span>
-            <Button onClick={() => onRetry(photo.id)}>Retry</Button>
+            <Button disabled={retrying} onClick={() => onRetry(photo.id)}>
+              {retrying ? "Analyzing…" : "Retry"}
+            </Button>
           </div>
         )}
         {error && <ErrorMessage>{error}</ErrorMessage>}

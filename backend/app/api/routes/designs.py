@@ -1,4 +1,3 @@
-from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -13,6 +12,7 @@ from app.models.image import Image
 from app.schemas.design import DesignRead, DesignWrite
 from app.schemas.image import Component
 from app.schemas.material import Catalog
+from app.services import storage
 from app.services.catalog import load_catalog, materials_by_id
 from app.services.overlay import OverlayError, render
 
@@ -95,9 +95,8 @@ def render_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
     image = get_image_or_404(design.image_id, db)
     components = [Component.model_validate(item) for item in (image.result or {}).get("components", [])]
     try:
-        data = render(
-            Path(get_settings().upload_dir) / image.file_name, components, design.selections, materials_by_id()
-        )
+        photo = storage.read(get_settings().upload_dir, image.file_name)
+        data = render(photo, components, design.selections, materials_by_id())
     except OverlayError as error:
         raise HTTPException(status_code=404, detail=str(error)) from None
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})

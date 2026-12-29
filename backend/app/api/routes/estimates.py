@@ -1,5 +1,4 @@
 import re
-from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -12,10 +11,11 @@ from app.core.database import get_db
 from app.models.design import Design
 from app.models.image import Image
 from app.models.project import Project
-from app.schemas.estimate import Estimate, RateOverride, Rates
+from app.schemas.estimate import Estimate, PartSize, RateOverride, Rates
 from app.schemas.image import Component, ImageRead, Measurement
+from app.services import storage
 from app.services.catalog import materials_by_id
-from app.services.estimate import EstimateError, estimate, homography
+from app.services.estimate import EstimateError, estimate, homography, part_sizes
 from app.services.overlay import OverlayError, render
 from app.services.report import build_report
 
@@ -48,6 +48,20 @@ def save_measurement(image_id: UUID, payload: Measurement, db: Session = Depends
     db.commit()
     db.refresh(image)
     return image
+
+
+@router.get("/images/{image_id}/sizes", response_model=list[PartSize])
+def get_sizes(image_id: UUID, db: Session = Depends(get_db)) -> list[PartSize]:
+    """The size of every detected part, whether or not a design uses it."""
+    image = get_image_or_404(image_id, db)
+    components = components_of(image)
+    if not image.measurement:
+        raise HTTPException(status_code=422, detail="Enter the facade size for this photo first")
+    try:
+        measurement = Measurement.model_validate(image.measurement)
+        return list(part_sizes(components, measurement, image.width, image.height).values())
+    except EstimateError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
 
 
 @router.get("/projects/{project_id}/rates", response_model=Rates)
@@ -108,7 +122,7 @@ def get_report(design_id: UUID, db: Session = Depends(get_db)) -> Response:
     image = get_image_or_404(design.image_id, db)
     result = build_estimate(design, image, db)
     project = db.get(Project, image.project_id)
-    photo = Path(get_settings().upload_dir) / image.file_name
+    photo = storage.read(get_settings().upload_dir, image.file_name)
     materials = materials_by_id()
     try:
         redesigned = render(photo, components_of(image), design.selections, materials)

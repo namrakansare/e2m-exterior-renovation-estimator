@@ -6,6 +6,7 @@ floors, pillar sides, set-back walls) is not seen; the user can type those sizes
 """
 
 import math
+from typing import NamedTuple
 
 import cv2
 import numpy as np
@@ -14,10 +15,12 @@ from app.schemas.estimate import (
     CategoryTotal,
     CostLine,
     Estimate,
+    PartSize,
     RateOverride,
+    Size,
     SurfaceMeasure,
 )
-from app.schemas.image import Component, Measurement
+from app.schemas.image import Component, Facade, Measurement, Override
 from app.schemas.material import Material
 from app.services.overlay import FOREGROUND, polygon_mask
 
@@ -25,13 +28,15 @@ from app.services.overlay import FOREGROUND, polygon_mask
 GRID = 1000
 # Paint goes on the frame or bars only, not on the glass or the gaps.
 PAINTED_SHARE = {"window": 0.3, "railing": 0.5}
+# Parts that stick out of the wall, so their two side faces are added.
+DEPTH_TYPES = {"balcony", "pillar"}
 
 
 class EstimateError(Exception):
     """The message is shown to the user."""
 
 
-def homography(measurement: Measurement) -> np.ndarray:
+def homography(measurement: Facade) -> np.ndarray:
     """Maps photo fractions to feet on the facade."""
     corners = np.array(measurement.corners, np.float64)
     edges = np.roll(corners, -1, axis=0) - corners
@@ -45,10 +50,18 @@ def homography(measurement: Measurement) -> np.ndarray:
     return cv2.getPerspectiveTransform(corners.astype(np.float32), target)
 
 
+class Shape(NamedTuple):
+    area: float  # visible sq ft
+    width: float  # overall ft across the wall
+    height: float  # overall ft up the wall
+    gross: float  # sq ft of the outline, parts in front included
+    hidden: dict[str, float]  # sq ft taken away, by the part in front
+
+
 def surface_sizes(
     components: list[Component], measurement: Measurement, width: int, height: int
-) -> dict[str, tuple[float, float]]:
-    """Visible area in sq ft and overall length in ft of each surface."""
+) -> dict[str, Shape]:
+    """The size of each surface as the photo shows it."""
     matrix = homography(measurement)
     scale = min(1.0, GRID / max(width, height))
     columns, rows = max(1, round(width * scale)), max(1, round(height * scale))
@@ -70,17 +83,72 @@ def surface_sizes(
         if (projected[:, 2] <= 1e-6).any():
             raise EstimateError("The corners do not fit this photo. Adjust them to follow the facade")
         across = projected[:, 0] / projected[:, 2]
+        down = projected[:, 1] / projected[:, 2]
 
         # Take away whatever is in front, so that no area is counted twice.
         mask = masks[index].copy()
+        gross = visible = float((mask * feet).sum())
+        hidden = {}
         for other, item in enumerate(components):
             if other == index:
                 continue
             in_front = item.type in FOREGROUND and component.type not in FOREGROUND
             if in_front or order[other] < order[index]:
                 mask *= 1 - masks[other]
-        sizes[component.id] = (float((mask * feet).sum()), float(across.max() - across.min()))
+                left = float((mask * feet).sum())
+                if left < visible:
+                    hidden[item.id] = visible - left
+                visible = left
+        sizes[component.id] = Shape(
+            visible, float(across.max() - across.min()), float(down.max() - down.min()), gross, hidden
+        )
     return sizes
+
+
+def part_sizes(
+    components: list[Component], measurement: Measurement, width: int, height: int
+) -> dict[str, PartSize]:
+    """The size of each part, before and after the user's edits."""
+    shapes = surface_sizes(components, measurement, width, height)
+    edits = {item.id: measurement.overrides.get(item.id, Override()) for item in components}
+    across, up, scales = {}, {}, {}
+    for component in components:
+        shape, edit = shapes[component.id], edits[component.id]
+        across[component.id] = edit.width_ft or edit.length_ft or shape.width
+        up[component.id] = edit.height_ft or shape.height
+        # How much bigger the part is than the photo shows, so that what is behind it can give way.
+        if edit.area_sqft and shape.area and component.type not in DEPTH_TYPES:
+            scales[component.id] = edit.area_sqft / shape.area
+        else:
+            scales[component.id] = (
+                across[component.id] / shape.width * up[component.id] / shape.height
+                if shape.width and shape.height else 1
+            )
+
+    parts = {}
+    for component in components:
+        shape, edit = shapes[component.id], edits[component.id]
+        suggested, depth = 0.0, 0.0
+        if component.type in DEPTH_TYPES:
+            suggested = component.depth_ft or 0.0
+            depth = suggested if edit.depth_ft is None else edit.depth_ft
+        area = shape.area + shape.gross * (scales[component.id] - 1)
+        area -= sum(taken * (scales[other] - 1) for other, taken in shape.hidden.items())
+        area = max(area, 0) + 2 * depth * up[component.id]
+        parts[component.id] = PartSize(
+            component_id=component.id,
+            label=component.label,
+            type=component.type,
+            computed=Size(
+                width_ft=round(shape.width, 2), height_ft=round(shape.height, 2), depth_ft=suggested,
+                area_sqft=round(shape.area + 2 * suggested * shape.height, 2),
+            ),
+            current=Size(
+                width_ft=round(across[component.id], 2), height_ft=round(up[component.id], 2), depth_ft=depth,
+                area_sqft=round(edit.area_sqft or area, 2),
+            ),
+        )
+    return parts
 
 
 def estimate(
@@ -92,7 +160,7 @@ def estimate(
     width: int,
     height: int,
 ) -> Estimate:
-    sizes = surface_sizes(components, measurement, width, height)
+    parts = part_sizes(components, measurement, width, height)
     surfaces = []
     keys = []  # the cost line each surface belongs to
     net: dict[tuple[str, str], float] = {}
@@ -101,19 +169,18 @@ def estimate(
         material = materials.get(selection["material_id"]) if selection else None
         if material is None:
             continue
-        area, length = sizes[component.id]
-        override = measurement.overrides.get(component.id)
+        part = parts[component.id]
         if material.measure == "length":
-            computed, typed = length, override.length_ft if override else None
+            computed, value = part.computed.width_ft, part.current.width_ft
         else:
             share = PAINTED_SHARE.get(component.type, 1) if material.category == "paint" else 1
-            computed, typed = area * share, override.area_sqft if override else None
-        value = typed if typed is not None else computed
+            computed, value = part.computed.area_sqft * share, part.current.area_sqft * share
+        computed, value = round(computed, 2), round(value, 2)
         surfaces.append(
             SurfaceMeasure(
                 component_id=component.id, label=component.label, type=component.type,
                 material_id=material.id, measure=material.measure,
-                computed=round(computed, 2), value=round(value, 2), overridden=typed is not None,
+                computed=computed, value=value, overridden=value != computed,
             )
         )
         key = (material.id, selection["option_id"])

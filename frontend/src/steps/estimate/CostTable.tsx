@@ -5,7 +5,7 @@ import { Panel } from "../../ui/Panel";
 export function CostTable({ result }: { result: Estimate }) {
   return (
     <Panel>
-      <h2>3. Cost estimate</h2>
+      <h2>4. Cost estimate</h2>
       <div className="table-scroll">
         <table>
           <thead>

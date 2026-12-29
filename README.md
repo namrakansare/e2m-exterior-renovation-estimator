@@ -61,20 +61,23 @@ In the Estimate step:
 
 1. Drag four points to the corners of the front wall and enter its width and height in feet.
 2. Choose a saved design. The app corrects the perspective and measures each surface that has a material.
-3. Type over any size the photo gets wrong.
+3. Type over any size the photo gets wrong. Every detected part has a width, height and area, and balconies and pillars a depth.
 4. Edit material rates, labor rates or wastage if needed. Edited rates are kept per project.
 
 How it is calculated (`backend/app/services/estimate.py`):
 
+- Gemini suggests the facade corners, facade size and the depth of balconies and pillars. You confirm or correct them; nothing is costed until you save. Photos analyzed earlier have no suggestions.
+- Editing a width or height scales the outline's area in proportion. A larger window or door takes that area off the wall behind it. A typed area wins over width and height.
+- Balconies and pillars add two side faces (depth × height).
 - A surface's net area is its outline minus the windows, doors, gates, railings and smaller surfaces in front of it.
-- Railing materials are measured by length (the width of the outline). Painted windows count 30% of their outline and painted railings 50%.
+- Railing materials are measured by length (the width of the outline). Painted windows count 30% of their area and painted railings 50%, typed areas included.
 - Quantity = size × coats ÷ coverage, plus wastage, rounded up to whole units. Each material and color is bought separately.
 - Material cost = quantity × material rate. Labor cost = size without wastage × labor rate.
 
 Limits:
 
 - **The starting rates, coverage and wastage in the catalog are sample values in rupees, not supplier quotes.** Check them before relying on a total.
-- The house is treated as one flat wall. Balcony depth, pillar sides and set-back walls are not seen; type those sizes.
+- The house is treated as one flat wall. Set-back walls are not seen, and balcony floors and undersides are not counted; type those areas.
 - Accuracy depends on the detected outlines, the corner points and the dimensions you enter.
 - Applying a railing material to both a balcony and the railing on it counts that railing twice.
 - GST, transport and scaffolding are not included. Estimates are advisory.
@@ -85,7 +88,7 @@ Limits:
 - **Compare:** the original photo beside up to three designs, with their materials and costs. Designs may cover different surfaces, so check what each one includes.
 - **Report:** a PDF with both photos, materials, quantities, the cost breakdown and the assumptions. It needs a complete estimate.
 
-The "cost share" of a surface is its part of a material line, split by size. The PDF uses the DejaVu font installed by `backend/Dockerfile`; run outside Docker, it writes "Rs." and can only show Latin letters. Scripts that DejaVu lacks, such as Devanagari, do not show in the PDF. After pulling a change to the Dockerfile or `requirements.txt`, rebuild with `docker compose up --build`.
+The "cost share" of a surface is its part of a material line, split by size. The PDF uses the DejaVu font in `backend/app/fonts`. Scripts that DejaVu lacks, such as Devanagari, do not show in the PDF. After pulling a change to the Dockerfile or `requirements.txt`, rebuild with `docker compose up --build`.
 
 Run the backend tests with:
 
@@ -118,7 +121,7 @@ Check the migration revision:
 docker compose exec api alembic current
 ```
 
-Expected output includes `0005_estimates (head)`.
+Expected output includes `0006_analysis_started_at (head)`.
 
 ## Production-style run
 
@@ -134,6 +137,21 @@ Open http://localhost. Only port 80 is published. Nginx serves the built fronten
 ```bash
 docker compose -f docker-compose.prod.yml exec api alembic current
 ```
+
+## Deploying to Vercel
+
+The backend and frontend are two Vercel projects, deployed from their own folders. There is no login yet, so anyone with the URL can read and change the data and use the Gemini quota.
+
+1. `npx vercel login`, then `npx vercel link` in `backend/`.
+2. In the backend project, connect a **private** Blob store (photos go there; without one they are written to a folder, which fails on Vercel) and a Postgres database such as Neon.
+3. Set `DATABASE_URL`, `GEMINI_API_KEY` and `GEMINI_MODEL` in the project's environment variables. A `postgres://` URL works as given.
+4. Create the tables from your machine, with that database's direct (unpooled) URL:
+   `docker compose run --rm --no-deps -e DATABASE_URL="<url>" api alembic upgrade head`.
+   Repeat this before deploying any change that adds a migration.
+5. `npx vercel deploy --prod` in `backend/`.
+6. Put the backend's domain into `frontend/vercel.json`, then run `npx vercel deploy --prod` in `frontend/`.
+
+On Vercel a photo is analyzed during the upload request instead of afterwards, and the browser shrinks photos over 4 MB before sending them.
 
 ## Layout
 
