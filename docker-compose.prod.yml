@@ -24,6 +24,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     volumes:
       - uploads:/data/uploads
     depends_on:

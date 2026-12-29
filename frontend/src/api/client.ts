@@ -195,6 +195,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Keep the status message when the body is not JSON.
     }
+    // A wrong password is also a 401, and is not the end of a session.
+    if (response.status === 401 && !path.startsWith("/api/auth/")) {
+      window.dispatchEvent(new Event(SIGNED_OUT));
+    }
     throw new ApiError(response.status, message);
   }
   if (response.status === 204) {
@@ -203,12 +207,39 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+export type User = { id: string; email: string };
+
+export type Credentials = { email: string; password: string };
+
+/** Sent on the window when the API no longer accepts the login. */
+export const SIGNED_OUT = "signed-out";
+
+export function getMe(): Promise<User> {
+  return request<User>("/api/auth/me");
+}
+
+export function signUp(input: Credentials): Promise<User> {
+  return request<User>("/api/auth/signup", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function logIn(input: Credentials): Promise<User> {
+  return request<User>("/api/auth/login", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function logOut(): Promise<void> {
+  return request<void>("/api/auth/logout", { method: "POST" });
+}
+
 export function getReady(): Promise<ReadyResponse> {
   return request<ReadyResponse>("/api/ready");
 }
 
 export function listProjects(): Promise<Project[]> {
   return request<Project[]>("/api/projects");
+}
+
+export function deleteProject(projectId: string): Promise<void> {
+  return request<void>(`/api/projects/${projectId}`, { method: "DELETE" });
 }
 
 export function createProject(input: ProjectInput): Promise<Project> {
@@ -230,6 +261,10 @@ export function uploadImage(projectId: string, file: File): Promise<Photo> {
 
 export function retryAnalysis(imageId: string): Promise<Photo> {
   return request<Photo>(`/api/images/${imageId}/analyze`, { method: "POST" });
+}
+
+export function deleteImage(imageId: string): Promise<void> {
+  return request<void>(`/api/images/${imageId}`, { method: "DELETE" });
 }
 
 export function imageFileUrl(imageId: string): string {

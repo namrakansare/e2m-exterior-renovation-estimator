@@ -25,6 +25,14 @@ def write(upload_dir: str, name: str, data: bytes) -> None:
     (directory / name).write_bytes(data)
 
 
+def delete(upload_dir: str, name: str) -> None:
+    """A photo that is already gone is not an error."""
+    if uses_blob():
+        blob.delete_blob(PREFIX + name)
+        return
+    (Path(upload_dir) / name).unlink(missing_ok=True)
+
+
 def read(upload_dir: str, name: str) -> bytes | None:
     """None when there is no such photo."""
     if uses_blob():

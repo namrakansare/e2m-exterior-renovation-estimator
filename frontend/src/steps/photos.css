@@ -93,3 +93,7 @@
     max-width: none !important;
   }
 }
+
+.photo-actions {
+  margin-top: var(--space-4);
+}

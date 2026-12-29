@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import create_app
+from tests.helpers import USER_ID, signed_in
 from app.models import Image, Project
 from app.schemas.estimate import RateOverride
 from app.schemas.image import Component, Measurement
@@ -152,8 +153,9 @@ def api():
 
     app = create_app()
     app.dependency_overrides[get_db] = override
+    signed_in(app)
     with sessions() as db:
-        project = Project(name="House")
+        project = Project(user_id=USER_ID, name="House")
         db.add(project)
         db.flush()
         image = Image(

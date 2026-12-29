@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Response, UploadFile, status
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -93,6 +93,14 @@ def start_analysis(image: Image, background: BackgroundTasks, db: Session) -> No
         background.add_task(run_analysis, image.id)
 
 
+def delete_file(file_name: str) -> None:
+    """For a photo whose record is gone, so a leftover file must not turn that into a failure."""
+    try:
+        storage.delete(get_settings().upload_dir, file_name)
+    except Exception:
+        logger.exception("Could not delete the photo file %s", file_name)
+
+
 def get_image_or_404(image_id: UUID, db: Session) -> Image:
     image = db.get(Image, image_id)
     if image is None:
@@ -140,6 +148,20 @@ def list_images(project_id: UUID, db: Session = Depends(get_db)) -> list[Image]:
 @router.get("/images/{image_id}", response_model=ImageRead)
 def get_image(image_id: UUID, db: Session = Depends(get_db)) -> Image:
     return get_image_or_404(image_id, db)
+
+
+@router.delete("/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_image(image_id: UUID, db: Session = Depends(get_db)) -> Response:
+    """Removes the photo, its saved designs and the stored file."""
+    image = get_image_or_404(image_id, db)
+    if image.status in ("pending", "processing"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Wait for the analysis to finish")
+    file_name = image.file_name
+    db.execute(delete(Design).where(Design.image_id == image_id))
+    db.delete(image)
+    db.commit()
+    delete_file(file_name)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/images/{image_id}/file")

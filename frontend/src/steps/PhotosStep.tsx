@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Photo, retryAnalysis, uploadImage } from "../api/client";
+import { Photo, deleteImage, retryAnalysis, uploadImage } from "../api/client";
 import { useBlockNext } from "../flow/FlowLayout";
 import { isUsable, isWorking, useFlow } from "../flow/FlowProvider";
 import { useUnsavedWarning } from "../flow/useUnsavedWarning";
 import { message } from "../lib/format";
 import { shrink } from "../lib/shrink";
 import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { DropZone } from "../ui/DropZone";
 import { Panel } from "../ui/Panel";
 import { PhotoPicker } from "../ui/PhotoPicker";
@@ -144,7 +145,7 @@ export function PhotosStep() {
       </div>
 
       {photo ? (
-        <PhotoStatus photo={photo} onRetry={onRetry} retrying={retrying === photo.id} error={error} />
+        <PhotoStatus key={photo.id} photo={photo} onRetry={onRetry} retrying={retrying === photo.id} error={error} />
       ) : (
         <Panel>
           <p className="notice">
@@ -161,6 +162,25 @@ type StatusProps = { photo: Photo; onRetry: (id: string) => void; retrying: bool
 /** The photo, with what the analysis found written under it. */
 function PhotoStatus({ photo, onRetry, retrying, error }: StatusProps) {
   const found = photo.result?.components.length ?? 0;
+  const { designsByPhoto, removePhoto } = useFlow();
+  const designCount = designsByPhoto[photo.id]?.length ?? 0;
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function onDelete() {
+    setConfirmDelete(false);
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteImage(photo.id);
+      removePhoto(photo.id);
+    } catch (cause) {
+      setDeleteError(message(cause, "Could not delete the photo"));
+      setDeleting(false);
+    }
+  }
+
   return (
     <Panel className="photo-panel" aria-live="polite">
       <PhotoStage photo={photo} fit />
@@ -182,6 +202,29 @@ function PhotoStatus({ photo, onRetry, retrying, error }: StatusProps) {
             {photo.result.usable && found === 0 && <p>No components were detected.</p>}
             {photo.result.issues && <p className="notice">{photo.result.issues}</p>}
           </>
+        )}
+        {deleteError && <ErrorMessage>{deleteError}</ErrorMessage>}
+        {!isWorking(photo) && (
+          <div className="actions photo-actions">
+            <Button disabled={deleting || retrying} onClick={() => setConfirmDelete(true)}>
+              {deleting ? "Deleting…" : "Delete photo"}
+            </Button>
+          </div>
+        )}
+        {confirmDelete && (
+          <Dialog title="Delete photo?" onClose={() => setConfirmDelete(false)}>
+            <p className="dialog-message">
+              This photo
+              {designCount > 0 && ` and its ${designCount} saved ${designCount === 1 ? "design" : "designs"}`} will be
+              permanently deleted.
+            </p>
+            <div className="actions">
+              <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+              <Button variant="primary" onClick={() => void onDelete()}>
+                Delete photo
+              </Button>
+            </div>
+          </Dialog>
         )}
       </div>
     </Panel>

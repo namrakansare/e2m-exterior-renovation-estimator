@@ -55,3 +55,16 @@ main {
 main.wide {
   max-width: 72rem;
 }
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-s);
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+}

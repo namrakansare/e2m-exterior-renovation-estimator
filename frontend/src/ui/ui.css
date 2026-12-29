@@ -29,6 +29,13 @@
   font-weight: var(--weight-strong);
 }
 
+.btn-danger {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-accent);
+  font-weight: var(--weight-strong);
+}
+
 .btn:disabled,
 .btn[aria-disabled="true"] {
   opacity: 0.55;

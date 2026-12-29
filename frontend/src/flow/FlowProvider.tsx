@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
+import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
   Design,
@@ -52,6 +52,8 @@ export type Flow = {
   /** Adds an uploaded photo, and shows it unless told not to. */
   addPhoto: (photo: Photo, show?: boolean) => void;
   setPhoto: (photo: Photo) => void;
+  /** Forgets a deleted photo and its designs. */
+  removePhoto: (photoId: string) => void;
   setDesigns: (photoId: string, designs: Design[]) => void;
   setRates: (rates: Rates) => void;
   reloadPhotos: () => void;
@@ -91,6 +93,8 @@ export function FlowProvider({ project, children }: { project: Project; children
   const [poll, setPoll] = useState(0);
   const [version, setVersion] = useState(0);
   const [fetched, setFetched] = useState<{ key: string; state: EstimateState } | null>(null);
+  // A list requested before a deletion can arrive after it.
+  const removed = useRef(new Set<string>());
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +126,7 @@ export function FlowProvider({ project, children }: { project: Project; children
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const photos = await listImages(project.id);
+        const photos = (await listImages(project.id)).filter((item) => !removed.current.has(item.id));
         if (!cancelled) {
           // A photo uploaded while this request was on its way is not in the reply; keep it.
           setData(
@@ -251,6 +255,16 @@ export function FlowProvider({ project, children }: { project: Project; children
         (current) =>
           current && { ...current, photos: current.photos.map((item) => (item.id === saved.id ? saved : item)) },
       ),
+    removePhoto: (photoId) => {
+      removed.current.add(photoId);
+      setData((current) => {
+        if (!current) {
+          return current;
+        }
+        const { [photoId]: _, ...designs } = current.designs;
+        return { ...current, designs, photos: current.photos.filter((item) => item.id !== photoId) };
+      });
+    },
     setDesigns: (photoId, next) =>
       setData((current) => current && { ...current, designs: { ...current.designs, [photoId]: next } }),
     setRates: (next) => setData((current) => current && { ...current, rates: next }),

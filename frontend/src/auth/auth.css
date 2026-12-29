@@ -1,0 +1,38 @@
+main.auth {
+  max-width: 26rem;
+  padding-top: var(--space-5);
+}
+
+.auth h1 {
+  font-size: var(--text-xl);
+}
+
+.auth-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.auth-form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  font-weight: var(--weight-strong);
+}
+
+.auth-form input {
+  width: 100%;
+}
+
+.auth .auth-switch {
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}

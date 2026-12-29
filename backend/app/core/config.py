@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 10 * 1024 * 1024
     # Vercel sets VERCEL=1 in its functions.
     vercel: bool = False
+    # Whether the login cookie needs HTTPS. Unset means yes on Vercel only.
+    cookie_secure: bool | None = None
 
     @field_validator("database_url")
     @classmethod

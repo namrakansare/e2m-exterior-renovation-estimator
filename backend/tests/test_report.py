@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import get_settings
 from app.core.database import Base, get_db
 from app.main import create_app
+from tests.helpers import USER_ID, signed_in
 from app.models import Image, Project
 from app.services.report import grouped
 
@@ -34,9 +35,10 @@ def api(tmp_path, monkeypatch):
 
     app = create_app()
     app.dependency_overrides[get_db] = override
+    signed_in(app)
     square = [[0, 0], [1, 0], [1, 1], [0, 1]]
     with sessions() as db:
-        project = Project(name="Oak Street घर", address="12 Oak Street")
+        project = Project(user_id=USER_ID, name="Oak Street घर", address="12 Oak Street")
         db.add(project)
         db.flush()
         image = Image(

@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter } from "react-router";
+import { AuthGate } from "../auth/AuthGate";
 import { FlowLayout } from "../flow/FlowLayout";
 import { CompareStep } from "../steps/CompareStep";
 import { ProjectsPage } from "../projects/ProjectsPage";
@@ -13,7 +14,11 @@ import { ProjectRoute } from "./ProjectRoute";
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <AppShell />,
+    element: (
+      <AuthGate>
+        <AppShell />
+      </AuthGate>
+    ),
     children: [
       { index: true, element: <ProjectsPage /> },
       {

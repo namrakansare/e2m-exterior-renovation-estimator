@@ -1,10 +1,12 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from vercel.headers import set_headers
 
+from app.api.auth import require_owner
+from app.api.routes.auth import router as auth_router
 from app.api.routes.dashboard import router as dashboard_router
 from app.api.routes.designs import router as designs_router
 from app.api.routes.estimates import router as estimates_router
@@ -39,11 +41,9 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     app.include_router(health_router, prefix="/api")
-    app.include_router(projects_router, prefix="/api")
-    app.include_router(images_router, prefix="/api")
-    app.include_router(dashboard_router, prefix="/api")
-    app.include_router(designs_router, prefix="/api")
-    app.include_router(estimates_router, prefix="/api")
+    app.include_router(auth_router, prefix="/api")
+    for router in (projects_router, images_router, dashboard_router, designs_router, estimates_router):
+        app.include_router(router, prefix="/api", dependencies=[Depends(require_owner)])
     return app
 
 

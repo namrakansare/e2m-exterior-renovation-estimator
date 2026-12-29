@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useOutletContext } from "react-router";
 import { Project, getReady, listProjects } from "../api/client";
+import { useAuth } from "../auth/AuthGate";
 import { message } from "../lib/format";
+import { Button } from "../ui/Button";
 import "./app.css";
 
 const HEALTH_INTERVAL_MS = 5000;
@@ -14,6 +16,7 @@ export type ShellContext = {
   error: string | null;
   retry: () => void;
   addProject: (project: Project) => void;
+  removeProject: (projectId: string) => void;
 };
 
 export const useShell = () => useOutletContext<ShellContext>();
@@ -25,6 +28,8 @@ export function AppShell() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { pathname } = useLocation();
+  const { user, signOut } = useAuth();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +97,7 @@ export function AppShell() {
     error,
     retry: () => setAttempt((current) => current + 1),
     addProject: (created) => setProjects((current) => [created, ...current]),
+    removeProject: (id) => setProjects((current) => current.filter((item) => item.id !== id)),
   };
 
   const wide = pathname === "/" || /\/(photos|surfaces|materials|compare)$/.test(pathname);
@@ -103,12 +109,21 @@ export function AppShell() {
           <span className="eyebrow">Exterior renovation</span>
           <strong>Planning workspace</strong>
         </Link>
-        <p className={`status status-${connection}`}>
-          <span className="status-dot" aria-hidden="true" />
-          {connection === "checking" && "Checking API"}
-          {connection === "ready" && "API connected"}
-          {connection === "unavailable" && "API unavailable"}
-        </p>
+        <div className="account">
+          <p className={`status status-${connection}`}>
+            <span className="status-dot" aria-hidden="true" />
+            {connection === "checking" && "Checking API"}
+            {connection === "ready" && "API connected"}
+            {connection === "unavailable" && "API unavailable"}
+          </p>
+          <span className="account-email">{user.email}</span>
+          {signOutError && <span className="bad">{signOutError}</span>}
+          <Button
+            onClick={() => void signOut().catch((cause) => setSignOutError(message(cause, "Could not sign out")))}
+          >
+            Sign out
+          </Button>
+        </div>
       </header>
       <main className={wide ? "wide" : undefined}>
         <Outlet context={context} />

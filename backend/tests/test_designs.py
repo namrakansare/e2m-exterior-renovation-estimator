@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import create_app
+from tests.helpers import USER_ID, signed_in
 from app.models import Image, Project
 from app.schemas.image import ComponentType
 from app.services.catalog import load_catalog
@@ -27,8 +28,9 @@ def api():
 
     app = create_app()
     app.dependency_overrides[get_db] = override
+    signed_in(app)
     with sessions() as db:
-        project = Project(name="House")
+        project = Project(user_id=USER_ID, name="House")
         db.add(project)
         db.flush()
         square = [[0, 0], [1, 0], [1, 1]]
@@ -91,6 +93,18 @@ def test_blocks_reanalysis_while_designs_exist(api):
     assert client.post(f"/api/images/{image_id}/analyze").status_code == 409
 
 
+def test_deletes_a_photo_with_its_designs(api, monkeypatch):
+    client, image_id = api
+    deleted = []
+    monkeypatch.setattr("app.api.routes.images.storage.delete", lambda _, name: deleted.append(name))
+    design = client.post(f"/api/images/{image_id}/designs", json={"name": "A", "selections": {"c1": PAINT}}).json()
+
+    assert client.delete(f"/api/images/{image_id}").status_code == 204
+    assert client.get(f"/api/images/{image_id}").status_code == 404
+    assert client.get(f"/api/designs/{design['id']}/estimate").status_code == 404
+    assert deleted == ["x.jpg"]
+
+
 def test_renders_a_saved_design(api, monkeypatch):
     client, image_id = api
     monkeypatch.setattr("app.api.routes.designs.render", lambda *_: b"jpeg bytes")
@@ -102,3 +116,18 @@ def test_renders_a_saved_design(api, monkeypatch):
     response = client.get(url)
     assert response.headers["content-type"] == "image/jpeg"
     assert response.content == b"jpeg bytes"
+
+
+def test_deletes_a_project_with_everything_in_it(api, monkeypatch):
+    client, image_id = api
+    deleted = []
+    monkeypatch.setattr("app.api.routes.images.storage.delete", lambda _, name: deleted.append(name))
+    project_id = client.get(f"/api/images/{image_id}").json()["project_id"]
+    design = client.post(f"/api/images/{image_id}/designs", json={"name": "A", "selections": {"c1": PAINT}}).json()
+
+    assert client.delete(f"/api/projects/{project_id}").status_code == 204
+    assert client.get(f"/api/projects/{project_id}").status_code == 404
+    assert client.get(f"/api/images/{image_id}").status_code == 404
+    assert client.get(f"/api/designs/{design['id']}/estimate").status_code == 404
+    assert deleted == ["x.jpg"]
+    assert client.delete(f"/api/projects/{project_id}").status_code == 404
