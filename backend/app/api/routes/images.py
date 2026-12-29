@@ -1,4 +1,5 @@
 import logging
+import threading
 from pathlib import Path
 from uuid import UUID
 
@@ -19,9 +20,17 @@ from app.services.vision import VisionError, analyze
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+# Several photos can be uploaded together; sending them all at once would hit the free-tier limit.
+analysis_slots = threading.BoundedSemaphore(2)
+
 
 def run_analysis(image_id: UUID) -> None:
-    """Runs after the response is sent, so it needs its own session."""
+    """Runs after the response is sent. Photos beyond the limit stay "pending" until a slot is free."""
+    with analysis_slots:
+        analyze_image(image_id)
+
+
+def analyze_image(image_id: UUID) -> None:
     settings = get_settings()
     with get_session_factory()() as db:
         image = db.get(Image, image_id)

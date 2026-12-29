@@ -49,7 +49,8 @@ export type Flow = {
   estimate: EstimateState;
   progress: Progress;
   select: (photoId: string, designId?: string | null) => void;
-  addPhoto: (photo: Photo) => void;
+  /** Adds an uploaded photo, and shows it unless told not to. */
+  addPhoto: (photo: Photo, show?: boolean) => void;
   setPhoto: (photo: Photo) => void;
   setDesigns: (photoId: string, designs: Design[]) => void;
   setRates: (rates: Rates) => void;
@@ -123,7 +124,14 @@ export function FlowProvider({ project, children }: { project: Project; children
       try {
         const photos = await listImages(project.id);
         if (!cancelled) {
-          setData((current) => current && { ...current, photos });
+          // A photo uploaded while this request was on its way is not in the reply; keep it.
+          setData(
+            (current) =>
+              current && {
+                ...current,
+                photos: [...current.photos.filter((old) => !photos.some((item) => item.id === old.id)), ...photos],
+              },
+          );
         }
       } catch {
         // The next round tries again; the header shows when the API is down.
@@ -232,9 +240,11 @@ export function FlowProvider({ project, children }: { project: Project; children
       hasEstimate: estimate.status === "ready",
     },
     select,
-    addPhoto: (added) => {
+    addPhoto: (added, show = true) => {
       setData((current) => current && { ...current, photos: [added, ...current.photos] });
-      select(added.id);
+      if (show) {
+        select(added.id);
+      }
     },
     setPhoto: (saved) =>
       setData(

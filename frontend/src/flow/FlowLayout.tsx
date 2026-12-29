@@ -43,9 +43,11 @@ export function FlowLayout() {
   return (
     <>
       <StepBar projectId={project.id} progress={progress} current={step.path} search={search} />
-      <p className="eyebrow">{project.name}</p>
-      <h1>{step.label}</h1>
-      <p className="lede">{step.hint}</p>
+      <header className="step-head">
+        <p className="eyebrow">{project.name}</p>
+        <h1>{step.label}</h1>
+        <p className="lede">{step.hint}</p>
+      </header>
       <BlockContext.Provider value={setBlocked}>
         <Outlet />
       </BlockContext.Provider>

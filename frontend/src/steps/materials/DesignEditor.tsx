@@ -6,6 +6,7 @@ import { useUnsavedWarning } from "../../flow/useUnsavedWarning";
 import { message } from "../../lib/format";
 import { TYPES, area, points } from "../../lib/surfaces";
 import { Panel } from "../../ui/Panel";
+import { Segmented } from "../../ui/Segmented";
 import { PhotoPicker } from "../../ui/PhotoPicker";
 import { PhotoStage } from "../../ui/PhotoStage";
 import { DesignToolbar } from "./DesignToolbar";
@@ -29,6 +30,8 @@ export function DesignEditor({ photo }: { photo: Photo }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [preview, setPreview] = useState(true);
+  const [view, setView] = useState<"surfaces" | "redesigned">("surfaces");
+  const [tab, setTab] = useState<"surfaces" | "materials">("surfaces");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,6 +93,7 @@ export function DesignEditor({ photo }: { photo: Photo }) {
       return { ...current, selections, dirty: true };
     });
     setPreview(true);
+    setView("surfaces");
   }
 
   async function run(action: () => Promise<void>, fallback: string) {
@@ -120,6 +124,7 @@ export function DesignEditor({ photo }: { photo: Photo }) {
       unsaved.delete(photo.id);
       setDraft(opened(saved));
       select(photo.id, saved.id);
+      setView("redesigned");
     }, "Could not save the design");
   }
 
@@ -139,14 +144,6 @@ export function DesignEditor({ photo }: { photo: Photo }) {
 
   return (
     <>
-      <PhotoPicker
-        all={photos}
-        photos={usablePhotos}
-        selectedId={photo.id}
-        onSelect={select}
-        disabled={draft.dirty || busy}
-      />
-
       <DesignToolbar
         designs={designs}
         draft={draft}
@@ -158,77 +155,119 @@ export function DesignEditor({ photo }: { photo: Photo }) {
         onDelete={remove}
       />
 
-      <Panel>
-        <PhotoStage photo={photo} fit>
-          {/* Keeps wall paint off the windows and doors in front of it. */}
-          <mask id="openings" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
-            <rect width="1" height="1" fill="white" />
-            {openings.map((item) => (
-              <polygon key={item.id} points={points(item)} fill="black" />
-            ))}
-          </mask>
-          {preview &&
-            drawn.map((item) => {
-              const applied = choice(item);
-              return (
-                applied && (
+      <div className="design-layout">
+        <Panel className="canvas">
+          <div className="canvas-bar">
+            <Segmented
+              label="Photo view"
+              value={view}
+              options={[
+                { value: "surfaces", label: "Select surfaces" },
+                { value: "redesigned", label: "Redesigned" },
+              ]}
+              onChange={setView}
+            />
+            <PhotoPicker
+              all={photos}
+              photos={usablePhotos}
+              selectedId={photo.id}
+              onSelect={select}
+              disabled={draft.dirty || busy}
+            />
+          </div>
+
+          {view === "redesigned" ? (
+            <RedesignPanel
+              photo={photo}
+              design={designs.find((item) => item.id === draft.id) ?? null}
+              dirty={draft.dirty}
+            />
+          ) : (
+            <>
+              <PhotoStage photo={photo} fit>
+                {/* Keeps wall paint off the windows and doors in front of it. */}
+                <mask id="openings" maskUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
+                  <rect width="1" height="1" fill="white" />
+                  {openings.map((item) => (
+                    <polygon key={item.id} points={points(item)} fill="black" />
+                  ))}
+                </mask>
+                {preview &&
+                  drawn.map((item) => {
+                    const applied = choice(item);
+                    return (
+                      applied && (
+                        <polygon
+                          key={item.id}
+                          points={points(item)}
+                          fill={applied.option.color}
+                          className="tint"
+                          mask={openings.includes(item) ? undefined : "url(#openings)"}
+                        />
+                      )
+                    );
+                  })}
+                {drawn.map((item) => (
                   <polygon
                     key={item.id}
                     points={points(item)}
-                    fill={applied.option.color}
-                    className="tint"
-                    mask={openings.includes(item) ? undefined : "url(#openings)"}
-                  />
-                )
-              );
-            })}
-          {drawn.map((item) => (
-            <polygon
-              key={item.id}
-              points={points(item)}
-              className={
-                picked.includes(item.id) ? "outline picked" : item.id === hoverId ? "outline hover" : "outline"
-              }
-              onClick={() => togglePick([item.id])}
-              onPointerEnter={() => setHoverId(item.id)}
-              onPointerLeave={() => setHoverId(null)}
-            >
-              <title>{item.label}</title>
-            </polygon>
-          ))}
-        </PhotoStage>
-        <label className="check">
-          <input type="checkbox" checked={preview} onChange={(event) => setPreview(event.target.checked)} />
-          Show material colors
-        </label>
-        <p className="meta">
-          Quick color guide while choosing. Save the design to see the materials drawn on the photo below.
-        </p>
-      </Panel>
+                    className={
+                      picked.includes(item.id) ? "outline picked" : item.id === hoverId ? "outline hover" : "outline"
+                    }
+                    onClick={() => {
+                      togglePick([item.id]);
+                      setTab("materials");
+                    }}
+                    onPointerEnter={() => setHoverId(item.id)}
+                    onPointerLeave={() => setHoverId(null)}
+                  >
+                    <title>{item.label}</title>
+                  </polygon>
+                ))}
+              </PhotoStage>
+              <div className="canvas-note">
+                <p className="meta">Click surfaces to select them. Save to see the materials.</p>
+                <label className="check">
+                  <input type="checkbox" checked={preview} onChange={(event) => setPreview(event.target.checked)} />
+                  Show material colors
+                </label>
+              </div>
+            </>
+          )}
+        </Panel>
 
-      <SurfaceList
-        components={components}
-        types={types}
-        picked={picked}
-        hoverId={hoverId}
-        choice={choice}
-        onToggle={togglePick}
-        onHover={setHoverId}
-      />
+        <div className="inspector">
+          <Segmented
+            label="Design controls"
+            value={tab}
+            options={[
+              { value: "surfaces", label: "1. Surfaces" },
+              { value: "materials", label: picked.length ? `2. Materials (${picked.length})` : "2. Materials" },
+            ]}
+            onChange={setTab}
+          />
 
-      <MaterialCatalog
-        materials={suitable}
-        picked={picked}
-        selections={draft.selections}
-        onApply={apply}
-        onClear={() => setPicked([])}
-      />
-
-      <RedesignPanel
-        photo={photo}
-        design={designs.find((item) => item.id === draft.id) ?? null}
-        dirty={draft.dirty}
-      />
+          {tab === "surfaces" ? (
+            <SurfaceList
+              components={components}
+              types={types}
+              picked={picked}
+              hoverId={hoverId}
+              choice={choice}
+              onToggle={togglePick}
+              onHover={setHoverId}
+            />
+          ) : (
+            <MaterialCatalog
+              materials={suitable}
+              picked={picked}
+              selections={draft.selections}
+              onApply={apply}
+              onClear={() => setPicked([])}
+            />
+          )}
+        </div>
+      </div>
     </>
   );
 }

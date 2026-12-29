@@ -14,8 +14,8 @@ type Props = {
 export function MaterialCatalog({ materials, picked, selections, onApply, onClear }: Props) {
   return (
     <Panel>
-      <h2>2. Apply a material</h2>
-      {picked.length === 0 && <p>Select one or more surfaces above, or click them on the photo.</p>}
+      <h2 className="sr-only">Apply a material</h2>
+      {picked.length === 0 && <p>Click surfaces on the photo, or tick them in the Surfaces tab.</p>}
       {picked.length > 0 && (
         <>
           <div className="actions">

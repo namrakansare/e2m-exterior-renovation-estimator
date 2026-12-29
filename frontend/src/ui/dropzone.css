@@ -1,0 +1,50 @@
+.dropzone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-l);
+  background: var(--panel);
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropzone:hover,
+.dropzone:focus-within,
+.dropzone.over {
+  border-color: var(--accent);
+}
+
+.dropzone:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dropzone.over {
+  background: var(--accent-soft);
+}
+
+.dropzone.disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.dropzone svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dropzone u {
+  color: var(--accent);
+}
+
+.dropzone small {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}

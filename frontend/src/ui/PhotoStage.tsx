@@ -18,7 +18,7 @@ export function PhotoStage({ photo, fit, stageRef, children, overlay }: Props) {
     <div
       className={fit ? "stage fit" : "stage"}
       ref={stageRef}
-      style={fit ? { maxWidth: `calc(65vh * ${photo.width / photo.height})` } : undefined}
+      style={fit ? { maxWidth: `calc(var(--stage-height, 65vh) * ${photo.width / photo.height})` } : undefined}
     >
       <img src={imageFileUrl(photo.id)} alt="House exterior" width={photo.width} height={photo.height} />
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">

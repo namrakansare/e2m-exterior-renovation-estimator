@@ -94,7 +94,7 @@ export function AppShell() {
     addProject: (created) => setProjects((current) => [created, ...current]),
   };
 
-  const wide = pathname === "/" || pathname.endsWith("/compare");
+  const wide = pathname === "/" || /\/(photos|surfaces|materials|compare)$/.test(pathname);
 
   return (
     <div className="shell">

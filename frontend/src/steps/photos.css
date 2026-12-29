@@ -1,5 +1,95 @@
-.upload {
+.uploads {
   display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-s);
+}
+
+.uploads li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+}
+
+.upload-name {
+  overflow: hidden;
+  max-width: 11rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploads .upload-done {
+  border-color: var(--good);
+}
+
+.uploads .upload-failed {
+  border-color: var(--bad);
+}
+
+.upload-error {
+  flex-basis: 100%;
+  color: var(--bad);
+}
+
+.split .thumbs {
+  margin-top: var(--space-3);
+}
+
+.split .thumb img {
+  width: 6.5rem;
+  height: 4.5rem;
+}
+
+.photo-result {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.photo-side .dropzone {
+  align-content: center;
+  min-height: 12rem;
+}
+
+/* Side by side, the photo takes whatever height the notes above it leave. */
+@media (min-width: 900px) {
+  /* The column is as tall as the photo panel; more thumbnails than fit will scroll in it. */
+  .split .photo-side {
+    display: flex;
+    flex-direction: column;
+    height: max(22rem, calc(100vh - 18.5rem));
+  }
+
+  .photo-side > * {
+    flex: none;
+  }
+
+  .split .photo-panel {
+    display: flex;
+    flex-direction: column;
+    height: max(22rem, calc(100vh - 18.5rem));
+  }
+
+  .photo-panel .stage {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .photo-panel .stage.fit img {
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* The inline width cap is for stages sized by their photo. */
+  .photo-panel .stage.fit {
+    max-width: none !important;
+  }
 }

@@ -21,23 +21,27 @@
 }
 
 .group label.surface {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  padding-block: var(--space-1);
   font-weight: 450;
 }
 
+/* The chosen material sits under the surface name. */
 .applied {
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  margin-left: auto;
   color: var(--muted);
   font-size: var(--text-s);
 }
 
 .materials {
   display: grid;
-  gap: var(--space-4);
-  margin: var(--space-3) 0 0;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -58,4 +62,115 @@
 .options .btn[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.materials > li {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+/* One row across the top: which design is open, and what to do with it. */
+.panel.toolbar {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Labels sit beside their fields to keep the bar one line high. */
+.panel.toolbar {
+  align-items: center;
+}
+
+.panel.toolbar > label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar select,
+.toolbar input {
+  min-width: 12rem;
+}
+
+.panel.toolbar > p {
+  flex-basis: auto;
+  align-self: center;
+  margin: 0 0 0 auto;
+}
+
+.design-layout {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.design-layout > * {
+  min-width: 0;
+}
+
+.design-layout .panel {
+  margin-top: 0;
+}
+
+.design-layout .stage {
+  margin-bottom: var(--space-2);
+}
+
+.canvas .thumbs {
+  margin: 0;
+}
+
+.canvas .thumb img {
+  display: block;
+  width: 3.5rem;
+  height: 2.25rem;
+}
+
+.canvas-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-s);
+}
+
+.canvas-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inspector .group:first-of-type {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .design-layout {
+    /* Room for the bar above and the footer below, so the whole photo stays in view. */
+    --stage-height: max(18rem, calc(100vh - 29rem));
+    grid-template-columns: minmax(0, 3fr) minmax(21rem, 2fr);
+    align-items: start;
+  }
+
+  .panel.toolbar {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+  }
+
+  /* The photo stays put while the lists beside it scroll with the page. */
+  .canvas {
+    position: sticky;
+    top: 5rem;
+  }
 }

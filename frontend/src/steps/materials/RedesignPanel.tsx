@@ -9,16 +9,12 @@ export function RedesignPanel({ photo, design, dirty }: Props) {
   const url = design && hasMaterials ? designRenderUrl(design.id, design.updated_at) : null;
 
   return (
-    <section className="panel redesign">
-      <h2>3. See it redesigned</h2>
-      <p className="meta">
-        Your materials are drawn onto the outlined surfaces only; the rest of the photo is unchanged. It is a flat
-        preview, not a photograph of the finished work.
-      </p>
+    <div className="redesign">
+      <p className="meta">A flat preview drawn on the outlined surfaces only, not a photograph of the finished work.</p>
       {!url && <p className="notice">Apply a material and save the design to see it here.</p>}
       {url && dirty && <p className="notice">Showing the last saved design. Save to include your changes.</p>}
       {url && <Comparison key={url} photo={photo} after={url} />}
-    </section>
+    </div>
   );
 }
 
@@ -50,10 +46,15 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
   }
   return (
     <>
-      <label className="check">
-        <input type="checkbox" checked={sideBySide} onChange={(event) => setSideBySide(event.target.checked)} />
-        Side by side
-      </label>
+      <div className="redesign-bar">
+        <label className="check">
+          <input type="checkbox" checked={sideBySide} onChange={(event) => setSideBySide(event.target.checked)} />
+          Side by side
+        </label>
+        <a href={after} download="redesign.jpg">
+          Download image
+        </a>
+      </div>
       {state === "loading" && <p role="status">Drawing the materials…</p>}
       {sideBySide ? (
         <div className="pair">
@@ -68,7 +69,7 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
         </div>
       ) : (
         <>
-          <div className="compare" style={{ maxWidth: `calc(65vh * ${photo.width / photo.height})` }}>
+          <div className="compare" style={{ maxWidth: `calc((var(--stage-height, 65vh) - 2rem) * ${photo.width / photo.height})` }}>
             {original}
             {redesigned}
             <span className="compare-divider" style={{ left: `${split}%` }} />
@@ -90,9 +91,6 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
           />
         </>
       )}
-      <a href={after} download="redesign.jpg">
-        Download redesigned image
-      </a>
     </>
   );
 }

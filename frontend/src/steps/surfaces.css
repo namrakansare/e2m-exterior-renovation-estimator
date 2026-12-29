@@ -37,3 +37,12 @@
 .group li.active {
   background: var(--accent-soft);
 }
+
+.surface-side .thumbs {
+  margin: 0 0 var(--space-3);
+}
+
+.surface-side .thumb img {
+  width: 5rem;
+  height: 3.5rem;
+}

@@ -15,7 +15,7 @@ type Props = {
 export function SurfaceList({ components, types, picked, hoverId, choice, onToggle, onHover }: Props) {
   return (
     <Panel>
-      <h2>1. Choose surfaces</h2>
+      <h2 className="sr-only">Choose surfaces</h2>
       {types.map((type) => {
         const items = components.filter((item) => item.type === type);
         const ids = items.map((item) => item.id);

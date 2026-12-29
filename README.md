@@ -34,6 +34,8 @@ Photos are analyzed with the Gemini API.
 
 **Privacy:** on the free tier, Google uses submitted data to improve its products. Use your own or sample photos only, and switch to a paid key before real users upload.
 
+Drag up to 5 photos onto the Photos step at once, or browse for them. At most 2 are analyzed at a time.
+
 Uploads must be JPEG, PNG or WebP, at most 10 MB, at least 640×480 and at most 8000 px per side. The stored copy is rotated upright, limited to 2048 px and stripped of metadata such as GPS location. There is no login yet, so anyone who can reach the app can view the photos.
 
 ## Materials and designs

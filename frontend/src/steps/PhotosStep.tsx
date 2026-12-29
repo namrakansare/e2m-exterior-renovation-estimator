@@ -1,15 +1,19 @@
-import { ChangeEvent, useState } from "react";
+import { useState } from "react";
 import { Photo, retryAnalysis, uploadImage } from "../api/client";
 import { useBlockNext } from "../flow/FlowLayout";
 import { isUsable, isWorking, useFlow } from "../flow/FlowProvider";
+import { useUnsavedWarning } from "../flow/useUnsavedWarning";
 import { message } from "../lib/format";
 import { Button } from "../ui/Button";
+import { DropZone } from "../ui/DropZone";
 import { Panel } from "../ui/Panel";
 import { PhotoPicker } from "../ui/PhotoPicker";
 import { PhotoStage } from "../ui/PhotoStage";
+import { Split } from "../ui/Split";
 import { ErrorMessage } from "../ui/Status";
 import "./photos.css";
 
+const MAX_FILES = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
@@ -20,39 +24,69 @@ const STATUS_TEXT = {
   failed: "Failed",
 };
 
+type Upload = { name: string; state: "waiting" | "uploading" | "done" | "failed"; error?: string };
+
+const UPLOAD_TEXT = { waiting: "Waiting", uploading: "Uploading…", done: "Uploaded", failed: "Not uploaded" };
+
+/** Why a file cannot be sent; the server checks the rest. */
+function rejection(file: File): string | undefined {
+  if (file.type && !ACCEPTED.includes(file.type)) {
+    return "Use a JPEG, PNG or WebP photo.";
+  }
+  if (file.size > MAX_BYTES) {
+    return "The file is too large. The limit is 10 MB.";
+  }
+  return undefined;
+}
+
 export function PhotosStep() {
   const { project, photos, photo, select, addPhoto, reloadPhotos } = useFlow();
+  const [uploads, setUploads] = useState<Upload[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [skipped, setSkipped] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useBlockNext(
-    !photo ? "Add a photo to continue" : isWorking(photo) ? "Waiting for the analysis" : null,
+    uploading
+      ? "Uploading photos"
+      : !photo
+        ? "Add a photo to continue"
+        : isWorking(photo)
+          ? "Waiting for the analysis"
+          : null,
   );
+  useUnsavedWarning(uploading);
 
-  async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.target;
-    const file = input.files?.[0];
-    input.value = ""; // lets the same file be chosen again
-    if (!file) {
-      return;
-    }
-    if (file.type && !ACCEPTED.includes(file.type)) {
-      setError("Use a JPEG, PNG or WebP photo.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError("The file is too large. The limit is 10 MB.");
-      return;
-    }
-    setUploading(true);
+  async function onFiles(files: File[]) {
+    const batch = files.slice(0, MAX_FILES);
+    setSkipped(files.length - batch.length);
     setError(null);
-    try {
-      addPhoto(await uploadImage(project.id, file));
-    } catch (cause) {
-      setError(message(cause, "Could not upload the photo"));
-    } finally {
-      setUploading(false);
+    setUploads(
+      batch.map((file) => {
+        const reason = rejection(file);
+        return { name: file.name, state: reason ? "failed" : "waiting", error: reason };
+      }),
+    );
+    const mark = (index: number, change: Partial<Upload>) =>
+      setUploads((current) => current.map((item, i) => (i === index ? { ...item, ...change } : item)));
+
+    setUploading(true);
+    let shown = false;
+    // One at a time, so a failure is tied to its file and the server is not flooded.
+    for (const [index, file] of batch.entries()) {
+      if (rejection(file)) {
+        continue;
+      }
+      mark(index, { state: "uploading" });
+      try {
+        addPhoto(await uploadImage(project.id, file), !shown);
+        shown = true;
+        mark(index, { state: "done" });
+      } catch (cause) {
+        mark(index, { state: "failed", error: message(cause, "Could not upload the photo") });
+      }
     }
+    setUploading(false);
   }
 
   async function onRetry(id: string) {
@@ -66,53 +100,83 @@ export function PhotosStep() {
   }
 
   return (
-    <>
-      <Panel>
-        <label className="upload">
-          <strong>{uploading ? "Uploading…" : "Add an exterior photo"}</strong>
-          <input type="file" accept={ACCEPTED.join(",")} disabled={uploading} onChange={onFile} />
-        </label>
-        <p className="meta">
-          JPEG, PNG or WebP, up to 10 MB, at least 640×480. Stand back so the whole front is visible, in daylight.
-        </p>
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-      </Panel>
+    <Split narrow="left">
+      <div className="photo-side">
+        <DropZone
+          accept={ACCEPTED}
+          disabled={uploading}
+          title={uploading ? "Uploading…" : "Drag photos here"}
+          hint={`Up to ${MAX_FILES} at once. JPEG, PNG or WebP, 10 MB each, at least 640×480.`}
+          onFiles={(files) => void onFiles(files)}
+        />
 
-      {photo && (
-        <>
+        {skipped > 0 && (
+          <ErrorMessage>
+            Only {MAX_FILES} photos can be added at once. {skipped} left out; add them next.
+          </ErrorMessage>
+        )}
+
+        {photo && (
           <PhotoPicker
             all={photos}
             selectedId={photo.id}
             onSelect={select}
             caption={(item) => STATUS_TEXT[item.status]}
           />
-          <PhotoStatus photo={photo} onRetry={onRetry} />
-        </>
+        )}
+
+        {uploads.length > 0 && (
+          <ul className="uploads" aria-live="polite">
+            {uploads.map((item, index) => (
+              <li key={index} className={`upload-${item.state}`}>
+                <span className="upload-name">{item.name}</span>
+                <span>{UPLOAD_TEXT[item.state]}</span>
+                {item.error && <span className="upload-error">{item.error}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {photo ? (
+        <PhotoStatus photo={photo} onRetry={onRetry} error={error} />
+      ) : (
+        <Panel>
+          <p className="notice">
+            Your photos appear here. Stand back so the whole front of the house is visible, in daylight.
+          </p>
+        </Panel>
       )}
-    </>
+    </Split>
   );
 }
 
-function PhotoStatus({ photo, onRetry }: { photo: Photo; onRetry: (id: string) => void }) {
+type StatusProps = { photo: Photo; onRetry: (id: string) => void; error: string | null };
+
+/** The photo, with what the analysis found written under it. */
+function PhotoStatus({ photo, onRetry, error }: StatusProps) {
   const found = photo.result?.components.length ?? 0;
   return (
-    <Panel aria-live="polite">
+    <Panel className="photo-panel" aria-live="polite">
       <PhotoStage photo={photo} fit />
-      {isWorking(photo) && <p>Analyzing the photo. This can take up to a minute.</p>}
-      {photo.status === "failed" && (
-        <div className="error bad">
-          <span>{photo.error}</span>
-          <Button onClick={() => onRetry(photo.id)}>Retry</Button>
-        </div>
-      )}
-      {photo.result && (
-        <>
-          {!photo.result.usable && <p className="bad">This photo can't be used. Please upload a better one.</p>}
-          {photo.result.issues && <p className="notice">{photo.result.issues}</p>}
-          {photo.result.usable && found === 0 && <p>No components were detected.</p>}
-          {isUsable(photo) && <p>{found} surfaces detected. Continue to review them.</p>}
-        </>
-      )}
+      <div className="photo-result">
+        {isWorking(photo) && <p>Analyzing the photo. This can take up to a minute.</p>}
+        {photo.status === "failed" && (
+          <div className="error bad">
+            <span>{photo.error}</span>
+            <Button onClick={() => onRetry(photo.id)}>Retry</Button>
+          </div>
+        )}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        {photo.result && (
+          <>
+            {!photo.result.usable && <p className="bad">This photo can't be used. Please upload a better one.</p>}
+            {isUsable(photo) && <p>{found} surfaces detected. Continue to review them.</p>}
+            {photo.result.usable && found === 0 && <p>No components were detected.</p>}
+            {photo.result.issues && <p className="notice">{photo.result.issues}</p>}
+          </>
+        )}
+      </div>
     </Panel>
   );
 }
