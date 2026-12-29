@@ -1,0 +1,57 @@
+.shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand span,
+.brand strong {
+  display: block;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+
+.status-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-ready {
+  color: var(--good);
+}
+
+.status-unavailable {
+  color: var(--bad);
+}
+
+main {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+
+main.wide {
+  max-width: 72rem;
+}

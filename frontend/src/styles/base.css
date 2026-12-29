@@ -1,0 +1,146 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+input:not([type="checkbox"], [type="range"], [type="file"]),
+select {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--field);
+  color: inherit;
+}
+
+input[type="number"] {
+  width: 6.5rem;
+}
+
+h1 {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-title);
+  line-height: 1.1;
+  font-weight: var(--weight-strong);
+}
+
+h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-l);
+}
+
+h3 {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-m);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-s);
+}
+
+th,
+td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+td.number,
+th.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+tfoot td,
+tfoot th {
+  font-weight: var(--weight-strong);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-block: var(--space-3);
+}
+
+.eyebrow {
+  margin: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  color: var(--accent);
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-l);
+  line-height: 1.5;
+}
+
+.meta {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.notice {
+  color: var(--muted);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 3px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.big-total {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.capital::first-letter {
+  text-transform: uppercase;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  h1 {
+    font-size: var(--text-xl);
+  }
+}

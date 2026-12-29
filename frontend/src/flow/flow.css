@@ -1,0 +1,127 @@
+.stepbar {
+  padding: var(--space-4) 0 var(--space-3);
+}
+
+.stepbar ol {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+/* The line joining a step to the one before it. */
+.step + .step::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  left: calc(-50% + 1.2rem);
+  width: calc(100% - 2.4rem);
+  height: 2px;
+  background: var(--line);
+}
+
+.step-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.step-marker {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  font-size: var(--text-s);
+  font-weight: 700;
+}
+
+.step-label {
+  font-size: var(--text-s);
+  font-weight: var(--weight-strong);
+}
+
+.step-note {
+  padding-inline: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.step-open .step-marker {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.step-done .step-marker {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.step-current .step-marker {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.step-locked {
+  color: var(--muted);
+}
+
+.step-locked .step-body {
+  cursor: not-allowed;
+}
+
+.step-count {
+  display: none;
+}
+
+.step-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.step-reason {
+  flex: 1;
+  text-align: right;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+@media (max-width: 760px) {
+  .stepbar .step-label,
+  .stepbar .step-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .step + .step::before {
+    display: none;
+  }
+
+  .step-count {
+    display: block;
+    margin: var(--space-2) 0 0;
+    text-align: center;
+    font-weight: var(--weight-strong);
+  }
+}

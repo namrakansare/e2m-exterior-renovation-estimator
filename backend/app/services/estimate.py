@@ -94,6 +94,7 @@ def estimate(
 ) -> Estimate:
     sizes = surface_sizes(components, measurement, width, height)
     surfaces = []
+    keys = []  # the cost line each surface belongs to
     net: dict[tuple[str, str], float] = {}
     for component in components:
         selection = selections.get(component.id)
@@ -112,10 +113,11 @@ def estimate(
             SurfaceMeasure(
                 component_id=component.id, label=component.label, type=component.type,
                 material_id=material.id, measure=material.measure,
-                computed=round(computed, 2), value=round(value, 2),
+                computed=round(computed, 2), value=round(value, 2), overridden=typed is not None,
             )
         )
         key = (material.id, selection["option_id"])
+        keys.append(key)
         net[key] = net.get(key, 0) + value
 
     lines = []
@@ -142,6 +144,11 @@ def estimate(
                 material_cost=material_cost, labor_cost=labor_cost, total=round(material_cost + labor_cost, 2),
             )
         )
+
+    # Units are rounded up per line, so a surface gets its share of the line by size.
+    by_key = {(line.material_id, line.option_id): line for line in lines}
+    for surface, key in zip(surfaces, keys):
+        surface.cost = round(by_key[key].total * surface.value / net[key], 2) if net[key] else 0
 
     categories = []
     for category in dict.fromkeys(line.category for line in lines):

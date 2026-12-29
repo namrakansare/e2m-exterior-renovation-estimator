@@ -26,6 +26,8 @@ class SurfaceMeasure(BaseModel):
     measure: str
     computed: float  # sq ft or running ft, from the photo
     value: float  # what is costed: the override if there is one
+    overridden: bool
+    cost: float = 0  # this surface's share of its material line, material and labor together
 
 
 class CostLine(BaseModel):

@@ -20,3 +20,8 @@ export function area({ polygon }: Component): number {
   }, 0);
   return Math.abs(twice) / 2;
 }
+
+/** The outline as an SVG `points` value. */
+export function points(component: Component): string {
+  return component.polygon.map((point) => point.join(",")).join(" ");
+}

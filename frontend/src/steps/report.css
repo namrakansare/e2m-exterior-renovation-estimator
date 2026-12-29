@@ -1,0 +1,5 @@
+.report {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}

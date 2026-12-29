@@ -1,0 +1,61 @@
+.tint {
+  fill-opacity: 0.7;
+}
+
+.outline {
+  fill: transparent;
+  stroke: white;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.outline.hover {
+  stroke-width: 3px;
+}
+
+.outline.picked {
+  stroke: var(--mark);
+  stroke-width: 3px;
+  stroke-dasharray: 6 3;
+}
+
+.group label.surface {
+  flex-wrap: wrap;
+  font-weight: 450;
+}
+
+.applied {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.materials {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.options .btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.options .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

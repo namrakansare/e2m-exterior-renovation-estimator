@@ -1,6 +1,6 @@
 # Exterior Renovation System
 
-Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection, material selection, a redesign preview and cost estimates work. Downloadable reports are not implemented yet.
+Pre-construction planning platform for exterior house renovation. This repository currently contains the runnable project structure: a React frontend, a FastAPI backend, and PostgreSQL. Projects, photo upload, component detection, material selection, a redesign preview, cost estimates, design comparison and PDF reports work. Correcting detected surfaces is not implemented yet.
 
 ## Requirements
 
@@ -8,6 +8,19 @@ Pre-construction planning platform for exterior house renovation. This repositor
 - Copy [.env.example](.env.example) to `.env` before a shared or public deployment, and replace the database password. Local Compose uses the same defaults when `.env` is absent.
 
 If you change `POSTGRES_PASSWORD`, set `DATABASE_URL` to the same user, password, and database name. Inside Compose the host name is `db`.
+
+## Guided flow
+
+A project is planned in six steps, shown in a step bar: Photos, Surfaces, Materials, Estimate, Compare (optional) and Report. A step opens once the one before it has what it needs:
+
+| Step | Opens when |
+|---|---|
+| Photos | always |
+| Surfaces, Materials | the chosen photo has detected surfaces |
+| Estimate, Compare | a design on that photo has a material |
+| Report | the estimate can be calculated |
+
+The order and these rules are defined only in `frontend/src/flow/steps.ts`. Each step has its own URL (`/projects/<id>/<step>`), and the chosen photo and design are kept in it. Surfaces is for review only.
 
 ## Photo analysis
 
@@ -64,6 +77,14 @@ Limits:
 - Applying a railing material to both a balcony and the railing on it counts that railing twice.
 - GST, transport and scaffolding are not included. Estimates are advisory.
 
+## My projects, comparison and report
+
+- **My projects** (the home screen): a card for each project with its photo and the total and date of its most recently changed design that can be estimated, or “Draft”. A card opens the project at the step that needs work.
+- **Compare:** the original photo beside up to three designs, with their materials and costs. Designs may cover different surfaces, so check what each one includes.
+- **Report:** a PDF with both photos, materials, quantities, the cost breakdown and the assumptions. It needs a complete estimate.
+
+The "cost share" of a surface is its part of a material line, split by size. The PDF uses the DejaVu font installed by `backend/Dockerfile`; run outside Docker, it writes "Rs." and can only show Latin letters. Scripts that DejaVu lacks, such as Devanagari, do not show in the PDF. After pulling a change to the Dockerfile or `requirements.txt`, rebuild with `docker compose up --build`.
+
 Run the backend tests with:
 
 ```bash
@@ -84,6 +105,8 @@ docker compose up --build
 - Postgres: `localhost:5432`
 
 The Vite server proxies `/api` to the API container. The API container applies Alembic migrations on startup, then runs Uvicorn with reload. Source directories are mounted, so backend and frontend edits apply without rebuilding the image.
+
+After a change to `frontend/package.json`, run `docker compose run --rm web npm install`. On Windows the running dev server may not notice edited files; `docker compose restart web` picks them up.
 
 Stop the stack with `docker compose down`. Add `-v` only when you also want to delete the database volume.
 
@@ -112,7 +135,7 @@ docker compose -f docker-compose.prod.yml exec api alembic current
 
 ## Layout
 
-- `frontend/` — Vite, React, and TypeScript
+- `frontend/` — Vite, React, and TypeScript. In `src/`: `app/` (routes and shell), `flow/` (step rules, shared project data, step bar), `steps/` (one screen per step), `ui/` (shared components), `styles/` (design tokens and base styles), `lib/` and `api/`
 - `backend/` — FastAPI, SQLAlchemy, and Alembic
 - `deploy/nginx.conf` — public edge proxy used by the production Compose file
 - `docs/requirements.md` — product requirements

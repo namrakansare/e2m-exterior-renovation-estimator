@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import "./index.css";
+import { RouterProvider } from "react-router/dom";
+// Tokens and base styles come first, so component styles can override them.
+import "./styles/tokens.css";
+import "./styles/base.css";
+import { router } from "./app/router";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -10,6 +13,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>,
 );

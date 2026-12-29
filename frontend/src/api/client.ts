@@ -70,6 +70,8 @@ export type Estimate = {
     measure: "area" | "length";
     computed: number;
     value: number;
+    overridden: boolean;
+    cost: number;
   }[];
   lines: {
     material_id: string;
@@ -261,4 +263,23 @@ export function saveRates(projectId: string, rates: Rates): Promise<{ rates: Rat
 
 export function getEstimate(designId: string): Promise<Estimate> {
   return request<Estimate>(`/api/designs/${designId}/estimate`);
+}
+
+export type ProjectSummary = Project & {
+  cover_image_id: string | null;
+  photos: number;
+  analyzed: number;
+  measured: number;
+  designs: number;
+  /** Designs with at least one material. */
+  designed: number;
+  latest: { design_id: string; design_name: string; total: number; updated_at: string } | null;
+};
+
+export function getDashboard(): Promise<ProjectSummary[]> {
+  return request<ProjectSummary[]>("/api/dashboard");
+}
+
+export function reportUrl(designId: string): string {
+  return `/api/designs/${designId}/report`;
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Design, Photo, designRenderUrl, imageFileUrl } from "../api/client";
+import "./redesign.css";
+import { Design, Photo, designRenderUrl, imageFileUrl } from "../../api/client";
 
 type Props = { photo: Photo; design: Design | null; dirty: boolean };
 
@@ -10,7 +11,7 @@ export function RedesignPanel({ photo, design, dirty }: Props) {
   return (
     <section className="panel redesign">
       <h2>3. See it redesigned</h2>
-      <p className="project-meta">
+      <p className="meta">
         Your materials are drawn onto the outlined surfaces only; the rest of the photo is unchanged. It is a flat
         preview, not a photograph of the finished work.
       </p>

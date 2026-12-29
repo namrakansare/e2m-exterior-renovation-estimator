@@ -1,0 +1,73 @@
+.projects-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.projects-header h1 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+
+.projects-header .btn-new {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: var(--weight-strong);
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  display: grid;
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-card img,
+.project-card-empty {
+  width: 100%;
+  height: 9rem;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+
+.project-card-empty {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.project-card:hover img,
+.project-card:hover .project-card-empty {
+  border-color: var(--accent);
+}
+
+.project-card-status {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.project-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-form label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  font-weight: var(--weight-strong);
+}

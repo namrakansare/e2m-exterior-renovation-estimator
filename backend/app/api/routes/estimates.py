@@ -1,17 +1,23 @@
+import re
+from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.api.routes.designs import get_design_or_404
 from app.api.routes.images import get_image_or_404, require_project
+from app.core.config import get_settings
 from app.core.database import get_db
+from app.models.design import Design
 from app.models.image import Image
 from app.models.project import Project
 from app.schemas.estimate import Estimate, RateOverride, Rates
 from app.schemas.image import Component, ImageRead, Measurement
 from app.services.catalog import materials_by_id
 from app.services.estimate import EstimateError, estimate, homography
+from app.services.overlay import OverlayError, render
+from app.services.report import build_report
 
 router = APIRouter()
 
@@ -68,11 +74,7 @@ def save_rates(project_id: UUID, payload: Rates, db: Session = Depends(get_db)) 
     return stored_rates(project)
 
 
-@router.get("/designs/{design_id}/estimate", response_model=Estimate)
-def get_estimate(design_id: UUID, db: Session = Depends(get_db)) -> Estimate:
-    """Worked out on request, so it always matches the saved design, sizes and rates."""
-    design = get_design_or_404(design_id, db)
-    image = get_image_or_404(design.image_id, db)
+def build_estimate(design: Design, image: Image, db: Session) -> Estimate:
     components = components_of(image)
     if not design.selections:
         raise HTTPException(status_code=422, detail="Apply at least one material to this design")
@@ -90,3 +92,32 @@ def get_estimate(design_id: UUID, db: Session = Depends(get_db)) -> Estimate:
         )
     except EstimateError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
+
+
+@router.get("/designs/{design_id}/estimate", response_model=Estimate)
+def get_estimate(design_id: UUID, db: Session = Depends(get_db)) -> Estimate:
+    """Worked out on request, so it always matches the saved design, sizes and rates."""
+    design = get_design_or_404(design_id, db)
+    return build_estimate(design, get_image_or_404(design.image_id, db), db)
+
+
+@router.get("/designs/{design_id}/report")
+def get_report(design_id: UUID, db: Session = Depends(get_db)) -> Response:
+    """A PDF of the design and its estimate, to discuss with a contractor."""
+    design = get_design_or_404(design_id, db)
+    image = get_image_or_404(design.image_id, db)
+    result = build_estimate(design, image, db)
+    project = db.get(Project, image.project_id)
+    photo = Path(get_settings().upload_dir) / image.file_name
+    materials = materials_by_id()
+    try:
+        redesigned = render(photo, components_of(image), design.selections, materials)
+    except OverlayError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from None
+    data = build_report(project, design, result, materials, photo, redesigned)
+    name = re.sub(r"[^A-Za-z0-9]+", "-", f"{project.name}-{design.name}").strip("-")[:80] or "report"
+    return Response(
+        data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{name}.pdf"', "Cache-Control": "no-cache"},
+    )

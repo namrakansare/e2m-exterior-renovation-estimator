@@ -1,0 +1,60 @@
+.redesign {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.redesign h2 {
+  margin: 0;
+}
+
+.compare {
+  position: relative;
+  margin-inline: auto;
+}
+
+.compare img,
+.pair img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.compare img.after {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.compare-divider {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: white;
+  box-shadow: 0 0 4px rgb(0 0 0 / 0.6);
+}
+
+.compare-tag {
+  position: absolute;
+  top: var(--space-2);
+  padding: 0.15rem var(--space-2);
+  border-radius: var(--radius-s);
+  background: rgb(0 0 0 / 0.65);
+  color: white;
+  font-size: var(--text-xs);
+}
+
+.slider {
+  display: block;
+  width: 100%;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.pair figure {
+  margin: 0;
+}
