@@ -14,6 +14,7 @@ from app.models.image import Image
 from app.models.project import Project
 from app.schemas.image import ImageRead
 from app.services import storage
+from app.services.enhance import cache_name
 from app.services.images import InvalidImage, save_image
 from app.services.vision import VisionError, analyze
 
@@ -101,6 +102,13 @@ def delete_file(file_name: str) -> None:
         logger.exception("Could not delete the photo file %s", file_name)
 
 
+def stored_files(db: Session, images: list[Image]) -> list[str]:
+    """The photo files, and the enhanced pictures of their designs."""
+    names = {image.id: image.file_name for image in images}
+    designs = db.scalars(select(Design).where(Design.image_id.in_(names)))
+    return [*names.values(), *(cache_name(d.id, names[d.image_id], d.selections) for d in designs)]
+
+
 def get_image_or_404(image_id: UUID, db: Session) -> Image:
     image = db.get(Image, image_id)
     if image is None:
@@ -156,11 +164,12 @@ def delete_image(image_id: UUID, db: Session = Depends(get_db)) -> Response:
     image = get_image_or_404(image_id, db)
     if image.status in ("pending", "processing"):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Wait for the analysis to finish")
-    file_name = image.file_name
+    file_names = stored_files(db, [image])
     db.execute(delete(Design).where(Design.image_id == image_id))
     db.delete(image)
     db.commit()
-    delete_file(file_name)
+    for file_name in file_names:
+        delete_file(file_name)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -1,10 +1,11 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.routes.images import get_image_or_404
+from app.api.routes.images import delete_file, get_image_or_404
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.design import Design
@@ -14,8 +15,10 @@ from app.schemas.image import Component
 from app.schemas.material import Catalog
 from app.services import storage
 from app.services.catalog import load_catalog, materials_by_id
+from app.services.enhance import EnhanceError, cache_name, enhance
 from app.services.overlay import OverlayError, render
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -71,18 +74,26 @@ def create_design(image_id: UUID, payload: DesignWrite, db: Session = Depends(ge
 @router.put("/designs/{design_id}", response_model=DesignRead)
 def update_design(design_id: UUID, payload: DesignWrite, db: Session = Depends(get_db)) -> Design:
     design = get_design_or_404(design_id, db)
-    check_selections(get_image_or_404(design.image_id, db), payload)
+    image = get_image_or_404(design.image_id, db)
+    check_selections(image, payload)
+    before = cache_name(design.id, image.file_name, design.selections)
     design.name = payload.name
     design.selections = payload.model_dump()["selections"]
     db.commit()
     db.refresh(design)
+    if cache_name(design.id, image.file_name, design.selections) != before:
+        delete_file(before)
     return design
 
 
 @router.delete("/designs/{design_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
-    db.delete(get_design_or_404(design_id, db))
+    design = get_design_or_404(design_id, db)
+    image = get_image_or_404(design.image_id, db)
+    enhanced = cache_name(design.id, image.file_name, design.selections)
+    db.delete(design)
     db.commit()
+    delete_file(enhanced)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -100,3 +111,30 @@ def render_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
     except OverlayError as error:
         raise HTTPException(status_code=404, detail=str(error)) from None
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+
+
+@router.post("/designs/{design_id}/enhance")
+def enhance_design(design_id: UUID, db: Session = Depends(get_db)) -> Response:
+    """An AI illustration of the design. Kept until the materials change, so asking again is free."""
+    design = get_design_or_404(design_id, db)
+    if not design.selections:
+        raise HTTPException(status_code=422, detail="Apply at least one material, then save the design")
+    image = get_image_or_404(design.image_id, db)
+    components = [Component.model_validate(item) for item in (image.result or {}).get("components", [])]
+    upload_dir = get_settings().upload_dir
+    name = cache_name(design.id, image.file_name, design.selections)
+    data = storage.read(upload_dir, name)
+    if data is None:
+        photo = storage.read(upload_dir, image.file_name)
+        selections = design.selections
+        db.close()  # The model takes a while; do not hold a connection meanwhile.
+        try:
+            data = enhance(photo, components, selections, materials_by_id())
+        except EnhanceError as error:
+            raise HTTPException(status_code=error.status_code, detail=str(error)) from None
+        try:
+            storage.write(upload_dir, name, data)
+        except Exception:
+            # The picture was made; failing to keep it only means making it again next time.
+            logger.exception("Could not save the enhanced picture %s", name)
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

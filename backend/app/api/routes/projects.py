@@ -5,7 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.auth import current_user
-from app.api.routes.images import delete_file
+from app.api.routes.images import delete_file, stored_files
 from app.core.database import get_db
 from app.models.design import Design
 from app.models.image import Image
@@ -50,7 +50,7 @@ def delete_project(project_id: UUID, db: Session = Depends(get_db)) -> Response:
     images = list(db.scalars(select(Image).where(Image.project_id == project_id)))
     if any(image.status in ("pending", "processing") for image in images):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Wait for the photo analysis to finish")
-    file_names = [image.file_name for image in images]
+    file_names = stored_files(db, images)
     db.execute(delete(Design).where(Design.image_id.in_([image.id for image in images])))
     db.execute(delete(Image).where(Image.project_id == project_id))
     db.delete(project)

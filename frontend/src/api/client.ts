@@ -170,7 +170,7 @@ function detailMessage(body: unknown): string | null {
   return null;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   // The browser sets the multipart boundary itself for FormData.
@@ -201,6 +201,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, message);
   }
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
   if (response.status === 204) {
     return undefined as T;
   }
@@ -294,6 +299,11 @@ export function deleteDesign(designId: string): Promise<void> {
 /** The version changes the URL after a save, so the browser fetches the new picture. */
 export function designRenderUrl(designId: string, version: string): string {
   return `/api/designs/${designId}/render?v=${encodeURIComponent(version)}`;
+}
+
+export async function enhanceDesign(designId: string): Promise<Blob> {
+  const response = await send(`/api/designs/${designId}/enhance`, { method: "POST" });
+  return response.blob();
 }
 
 export function saveMeasurement(imageId: string, input: Measurement): Promise<Photo> {

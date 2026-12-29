@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-helium"
+    # For AI Enhance.
+    cloudflare_account_id: str | None = None
+    cloudflare_api_token: str | None = None
     upload_dir: str = "/data/uploads"
     max_upload_bytes: int = 10 * 1024 * 1024
     # Vercel sets VERCEL=1 in its functions.

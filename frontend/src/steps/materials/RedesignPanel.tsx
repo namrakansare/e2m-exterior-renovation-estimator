@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import "./redesign.css";
-import { Design, Photo, designRenderUrl, imageFileUrl } from "../../api/client";
+import { Design, Photo, designRenderUrl, enhanceDesign, imageFileUrl } from "../../api/client";
+import { message } from "../../lib/format";
 
 type Props = { photo: Photo; design: Design | null; dirty: boolean };
 
@@ -10,15 +11,77 @@ export function RedesignPanel({ photo, design, dirty }: Props) {
 
   return (
     <div className="redesign">
-      <p className="meta">A flat preview drawn on the outlined surfaces only, not a photograph of the finished work.</p>
       {!url && <p className="notice">Apply a material and save the design to see it here.</p>}
       {url && dirty && <p className="notice">Showing the last saved design. Save to include your changes.</p>}
-      {url && <Comparison key={url} photo={photo} after={url} />}
+      {design && url && <Preview key={url} photo={photo} designId={design.id} flat={url} dirty={dirty} />}
     </div>
   );
 }
 
-function Comparison({ photo, after }: { photo: Photo; after: string }) {
+function Preview({ photo, designId, flat, dirty }: { photo: Photo; designId: string; flat: string; dirty: boolean }) {
+  const [picture, setPicture] = useState<Blob | null>(null);
+  const [enhanced, setEnhanced] = useState<string | null>(null);
+  const [showEnhanced, setShowEnhanced] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!picture) return;
+    const address = URL.createObjectURL(picture);
+    setEnhanced(address);
+    return () => URL.revokeObjectURL(address);
+  }, [picture]);
+
+  async function enhance() {
+    setBusy(true);
+    setError(null);
+    try {
+      setPicture(await enhanceDesign(designId));
+      setShowEnhanced(true);
+    } catch (reason) {
+      setError(message(reason, "Could not create the AI image."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ai = showEnhanced && enhanced !== null;
+  return (
+    <>
+      <p className="meta">
+        {ai
+          ? "An AI illustration. Shapes, textures and colors may differ from the real materials."
+          : "A flat preview drawn on the outlined surfaces only, not a photograph of the finished work."}
+      </p>
+      {busy && <p role="status">Enhancing with AI. This can take a minute…</p>}
+      {error && (
+        <p className="bad" role="alert">
+          {error}
+        </p>
+      )}
+      <Comparison
+        photo={photo}
+        after={ai ? enhanced : flat}
+        label={ai ? "AI illustration" : "Redesigned"}
+        action={
+          enhanced ? (
+            <button type="button" onClick={() => setShowEnhanced(!showEnhanced)}>
+              {showEnhanced ? "Show flat preview" : "Show AI image"}
+            </button>
+          ) : (
+            <button type="button" onClick={enhance} disabled={busy || dirty}>
+              AI Enhance
+            </button>
+          )
+        }
+      />
+    </>
+  );
+}
+
+type ComparisonProps = { photo: Photo; after: string; label: string; action: ReactNode };
+
+function Comparison({ photo, after, label, action }: ComparisonProps) {
   const [split, setSplit] = useState(50);
   const [sideBySide, setSideBySide] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -51,7 +114,8 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
           <input type="checkbox" checked={sideBySide} onChange={(event) => setSideBySide(event.target.checked)} />
           Side by side
         </label>
-        <a href={after} download="redesign.jpg">
+        {action}
+        <a href={after} download={label === "Redesigned" ? "redesign.jpg" : "redesign-ai.jpg"}>
           Download image
         </a>
       </div>
@@ -64,7 +128,7 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
           </figure>
           <figure>
             {redesigned}
-            <figcaption>Redesigned</figcaption>
+            <figcaption>{label}</figcaption>
           </figure>
         </div>
       ) : (
@@ -77,7 +141,7 @@ function Comparison({ photo, after }: { photo: Photo; after: string }) {
               Original
             </span>
             <span className="compare-tag" style={{ right: "0.5rem" }}>
-              Redesigned
+              {label}
             </span>
           </div>
           <input

@@ -76,6 +76,26 @@ def compose(
     return np.clip(output + 0.5, 0, 255).astype(np.uint8)
 
 
+def changed_region(
+    components: list[Component], selections: dict[str, dict[str, str]], width: int, height: int
+) -> np.ndarray:
+    """1 where a design changes the photo: the surfaces with a material, without what stands in front."""
+    large = np.zeros((height, width), np.float32)
+    front = np.zeros((height, width), np.float32)
+    for component in components:
+        mask = polygon_mask(component, width, height)
+        chosen = component.id in selections
+        if component.type not in FOREGROUND:
+            if chosen:
+                large = np.maximum(large, mask)
+        elif chosen:
+            front = np.maximum(front, mask)
+    for component in components:
+        if component.type in FOREGROUND and component.id not in selections:
+            large *= 1 - polygon_mask(component, width, height)
+    return np.maximum(large, front)
+
+
 def polygon_mask(component: Component, width: int, height: int) -> np.ndarray:
     """1 inside the outline, 0 outside, with a smoothed edge."""
     points = np.array([[x * width, y * height] for x, y in component.polygon]).round().astype(np.int32)

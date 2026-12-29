@@ -54,7 +54,7 @@ In the Materials step, select detected surfaces, apply a material and color, and
 
 ## Redesign preview
 
-A saved design is drawn onto the photo with OpenCV (`backend/app/services/overlay.py`). No image model is used: only the outlined surfaces change, the same design always gives the same picture, and it costs nothing.
+A saved design is drawn onto the photo with OpenCV (`backend/app/services/overlay.py`). This preview uses no image model: only the outlined surfaces change, the same design always gives the same picture, and it costs nothing.
 
 Limits:
 
@@ -146,6 +146,16 @@ Open http://localhost. Only port 80 is published. Nginx serves the built fronten
 ```bash
 docker compose -f docker-compose.prod.yml exec api alembic current
 ```
+
+## AI Enhance
+
+**AI Enhance** on the Redesigned view turns the flat preview into a more realistic illustration, using FLUX.2 klein on Cloudflare Workers AI. Only the surfaces with a material are taken from the model; the rest is the original photo. It is an illustration only: estimates never use it.
+
+1. Create a Cloudflare account. In the dashboard open Workers AI, choose to use the REST API, and create an API token.
+2. Put the token and your account ID in `.env` as `CLOUDFLARE_API_TOKEN=...` and `CLOUDFLARE_ACCOUNT_ID=...`.
+3. Run `docker compose up -d` again. On Vercel, set both in the backend project.
+
+Cloudflare's free daily allowance is shared by all users of the app; there is no per-user limit. A picture is stored and reused until the design's materials change. The photo is sent to Cloudflare, so tell users before real photos are uploaded.
 
 ## Deploying to Vercel
 

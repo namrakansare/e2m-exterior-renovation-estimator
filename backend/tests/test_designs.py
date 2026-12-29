@@ -102,7 +102,7 @@ def test_deletes_a_photo_with_its_designs(api, monkeypatch):
     assert client.delete(f"/api/images/{image_id}").status_code == 204
     assert client.get(f"/api/images/{image_id}").status_code == 404
     assert client.get(f"/api/designs/{design['id']}/estimate").status_code == 404
-    assert deleted == ["x.jpg"]
+    assert deleted[0] == "x.jpg" and deleted[1].startswith(f"ai-{design['id']}-")
 
 
 def test_renders_a_saved_design(api, monkeypatch):
@@ -129,5 +129,5 @@ def test_deletes_a_project_with_everything_in_it(api, monkeypatch):
     assert client.get(f"/api/projects/{project_id}").status_code == 404
     assert client.get(f"/api/images/{image_id}").status_code == 404
     assert client.get(f"/api/designs/{design['id']}/estimate").status_code == 404
-    assert deleted == ["x.jpg"]
+    assert deleted[0] == "x.jpg" and deleted[1].startswith(f"ai-{design['id']}-")
     assert client.delete(f"/api/projects/{project_id}").status_code == 404
