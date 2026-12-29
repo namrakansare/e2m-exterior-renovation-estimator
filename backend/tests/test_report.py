@@ -81,6 +81,8 @@ def test_dashboard_report_and_surface_costs(api):
     assert response.headers["content-disposition"] == 'attachment; filename="Oak-Street-Warm.pdf"'
     text = "".join(page.extract_text() for page in PdfReader(BytesIO(response.content)).pages)
     assert "Oak Street" in text and "20,550" in text and "Front wall" in text
+    for heading in ("Where the money goes", "Totals by category", "Quantities", "Costs", "Contractor's quote"):
+        assert heading in text
 
 
 def test_dashboard_lists_an_empty_project(api):
