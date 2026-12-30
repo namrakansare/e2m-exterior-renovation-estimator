@@ -85,6 +85,7 @@ def analyze(photo: bytes) -> AnalysisResult:
             },
             # Do not keep the photo and the reply in the provider's interaction history.
             store=False,
+            generation_config={"thinking_level": "low"},
         )
     except Exception as error:
         logger.exception("Vision request failed")
